@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_restauro_restaurant_list" model="ir.ui.view">
+        <field name="name">restauro.restaurant.list</field>
+        <field name="model">restauro.restaurant</field>
+        <field name="arch" type="xml">
+            <tree string="Restaurants">
+                <field name="name"/>
+                <field name="restaurant_slug"/>
+                <field name="timezone"/>
+                <field name="avg_covers_per_day"/>
+                <field name="avg_covers_weekend"/>
+                <field name="seating_capacity"/>
+                <field name="active"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_restauro_restaurant_form" model="ir.ui.view">
+        <field name="name">restauro.restaurant.form</field>
+        <field name="model">restauro.restaurant</field>
+        <field name="arch" type="xml">
+            <form string="Restaurant">
+                <header/>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Restaurant Name"/></h1>
+                        <h2><field name="restaurant_slug" placeholder="url-slug"/></h2>
+                    </div>
+                    <group>
+                        <group string="Location">
+                            <field name="address"/>
+                            <field name="timezone"/>
+                            <field name="currency_id"/>
+                        </group>
+                        <group string="Capacity &amp; Covers">
+                            <field name="seating_capacity"/>
+                            <field name="avg_covers_per_day"/>
+                            <field name="avg_covers_weekend"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Supply Ratios">
+                            <field name="supply_ratio_ids">
+                                <tree editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="ratio_per_cover"/>
+                                    <field name="ratio_per_order"/>
+                                    <field name="buffer_pct"/>
+                                    <field name="notes"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_restauro_restaurant" model="ir.actions.act_window">
+        <field name="name">Restaurants</field>
+        <field name="res_model">restauro.restaurant</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Restauro — API Reference</title>
+<style>
+  :root {
+    --blue: #1e40af; --blue-light: #3b82f6; --amber: #f59e0b;
+    --green: #10b981; --red: #ef4444; --purple: #8b5cf6; --slate: #475569;
+    --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: var(--blue); color: white; padding: 24px 32px; position: sticky; top: 0; z-index: 100; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; opacity: 0.85; font-size: 14px; }
+  .search { margin-top: 14px; width: 100%; padding: 10px 14px; border: none; border-radius: 6px;
+            font-size: 14px; outline: none; }
+  .layout { display: grid; grid-template-columns: 260px 1fr; max-width: 1400px; margin: 0 auto; }
+  nav { padding: 24px 16px; position: sticky; top: 140px; align-self: start; max-height: calc(100vh - 160px); overflow-y: auto; }
+  nav h3 { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; letter-spacing: 0.05em; }
+  nav a { display: block; padding: 5px 10px; color: var(--text); text-decoration: none; font-size: 13px; border-radius: 4px; }
+  nav a:hover { background: #e2e8f0; }
+  nav a.active { background: var(--blue); color: white; }
+  main { padding: 32px; }
+  .domain { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+            padding: 24px; margin-bottom: 24px; }
+  .domain h2 { margin: 0 0 4px; font-size: 22px; color: var(--blue); }
+  .domain .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .endpoint { border-top: 1px solid var(--border); padding: 16px 0; }
+  .endpoint:first-of-type { border-top: none; padding-top: 0; }
+  .endpoint-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .method { font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700;
+            padding: 4px 8px; border-radius: 4px; color: white; min-width: 56px; text-align: center; }
+  .GET { background: var(--blue-light); }
+  .POST { background: var(--green); }
+  .PUT { background: var(--amber); }
+  .PATCH { background: var(--amber); }
+  .DELETE { background: var(--red); }
+  .WS { background: #1e293b; }
+  .path { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 600; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase;
+           letter-spacing: 0.05em; font-weight: 600; }
+  .b-build { background: #dbeafe; color: #1e40af; }
+  .b-role { background: #f3e8ff; color: #7c3aed; }
+  .b-public { background: #dcfce7; color: #166534; }
+  .desc { color: var(--text); font-size: 14px; margin: 8px 0; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; overflow-x: auto;
+        font-size: 12px; font-family: ui-monospace, monospace; margin: 8px 0; }
+  .params { font-size: 13px; margin: 8px 0; }
+  .params strong { color: var(--slate); }
+  .params code { background: #f1f5f9; padding: 1px 6px; border-radius: 3px; font-size: 12px; }
+  .toc-domains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 24px; }
+  .toc-domains a { padding: 8px 10px; background: #f1f5f9; border-radius: 4px; text-decoration: none;
+                   color: var(--text); font-size: 13px; }
+  .toc-domains a:hover { background: var(--blue); color: white; }
+  .note { background: #fef3c7; border-left: 3px solid var(--amber); padding: 10px 14px;
+          margin: 12px 0; font-size: 13px; border-radius: 0 4px 4px 0; }
+  .hidden { display: none; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Restauro — API Reference</h1>
+  <p>FastAPI endpoints across all 13 builds · v1 · base URL <code style="background:rgba(255,255,255,0.15);padding:2px 6px;border-radius:3px;">https://api.restauro.app</code></p>
+  <input type="text" id="search" class="search" placeholder="Search endpoints (path, method, description)…" />
+</header>
+
+<div class="layout">
+  <nav id="nav">
+    <h3>Foundation</h3>
+    <a href="#auth">Auth & Tenancy</a>
+    <a href="#health">Health & System</a>
+    <h3>Supply Chain</h3>
+    <a href="#menu">Menu (B2)</a>
+    <a href="#bom">BOM & Ingredients (B3)</a>
+    <a href="#procurement">Procurement (B4)</a>
+    <a href="#inventory">Inventory (B5)</a>
+    <h3>POS</h3>
+    <a href="#pos-orders">POS Orders (B6)</a>
+    <a href="#pos-payments">POS Payments (B7)</a>
+    <a href="#mobile-sync">Mobile Sync (B8)</a>
+    <h3>Finance</h3>
+    <a href="#finance">Revenue (B9)</a>
+    <a href="#invoices-payroll">Invoices & Payroll (B10)</a>
+    <a href="#payments-tax">Payments & Tax (B11)</a>
+    <h3>Customers & AI</h3>
+    <a href="#customers">Customers (B12)</a>
+    <a href="#ai">AI & Analytics (B13)</a>
+    <a href="#webhooks">Webhooks</a>
+    <a href="#websocket">WebSocket Channels</a>
+  </nav>
+
+  <main>
+    <div class="domain" style="background:#eff6ff;border-color:#bfdbfe;">
+      <h2 style="color:#1e40af;">📘 About this reference</h2>
+      <p class="desc">Every endpoint is multi-tenant: <code>tenant_id</code> + <code>restaurant_id</code> are derived from the JWT and enforced server-side. All requests require <code>Authorization: Bearer &lt;jwt&gt;</code> unless marked <span class="badge b-public">public</span>. Roles: <code>owner</code>, <code>manager</code>, <code>chef</code>, <code>server</code>, <code>cashier</code>, <code>host</code>, <code>accountant</code>.</p>
+      <div class="toc-domains">
+        <a href="#auth">Auth</a><a href="#menu">Menu</a><a href="#bom">BOM</a>
+        <a href="#procurement">Procurement</a><a href="#inventory">Inventory</a><a href="#pos-orders">POS Orders</a>
+        <a href="#pos-payments">POS Payments</a><a href="#mobile-sync">Mobile Sync</a><a href="#finance">Finance</a>
+        <a href="#invoices-payroll">Invoices/Payroll</a><a href="#payments-tax">Payments/Tax</a><a href="#customers">Customers</a>
+        <a href="#ai">AI</a><a href="#webhooks">Webhooks</a><a href="#websocket">WebSocket</a>
+      </div>
+    </div>
+
+    <!-- ============ AUTH ============ -->
+    <section class="domain" id="auth">
+      <h2>Auth & Tenancy</h2>
+      <div class="subtitle">JWT auth, MFA, RBAC, tenant + restaurant context · Build 1</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/auth/login</span><span class="badge b-build">B1</span><span class="badge b-public">public</span></div>
+        <div class="desc">Email/password login. Returns access + refresh JWT and the user's tenants/restaurants list. MFA challenge issued if enrolled.</div>
+        <pre>// request
+{ "email": "owner@taqueria.com", "password": "•••" }
+// response
+{ "access_token": "eyJ...", "refresh_token": "eyJ...", "expires_in": 900,
+  "mfa_required": false, "user": { "id": 12, "name": "Maria", "role": "owner" },
+  "tenants": [{ "id": 1, "name": "Taqueria Co", "restaurants": [{"id":1,"name":"Mission Branch"}] }] }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/auth/mfa/verify</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Verify TOTP code after login challenge. Returns full access token.</div>
+        <pre>{ "challenge_id": "mfa_abc", "code": "123456" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/auth/refresh</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Exchange refresh token for new access token. Rotates refresh token.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/auth/logout</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Invalidate current access + refresh tokens.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/auth/me</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Current user, role, active tenant + restaurant context.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/auth/switch-restaurant</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Change active restaurant_id within the current tenant. Re-issues JWT with new context.</div>
+        <pre>{ "restaurant_id": 2 }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/users</span><span class="badge b-build">B1</span><span class="badge b-role">manager</span></div>
+        <div class="desc">List users in current restaurant. Pagination via <code>?page=&amp;page_size=</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/users</span><span class="badge b-build">B1</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Invite a new user. Sends email invite via SendGrid; user sets password on first login.</div>
+        <pre>{ "email": "chef@taqueria.com", "name": "Hugo", "role": "chef", "pin": "4821" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PATCH">PATCH</span><span class="path">/api/users/{id}</span><span class="badge b-build">B1</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Update user role, PIN, status (active/disabled).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method DELETE">DELETE</span><span class="path">/api/users/{id}</span><span class="badge b-build">B1</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Soft-delete user. Audit log preserves history.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/suppliers</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Supplier directory. Build 1 ships read + manual create; Build 4 enriches with catalog imports.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/suppliers</span><span class="badge b-build">B1</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Create supplier (name, contact, payment terms, lead time).</div></div>
+    </section>
+
+    <!-- ============ HEALTH ============ -->
+    <section class="domain" id="health">
+      <h2>Health & System</h2>
+      <div class="subtitle">Liveness, readiness, and deployment metadata · Build 1</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/health</span><span class="badge b-build">B1</span><span class="badge b-public">public</span></div>
+        <div class="desc">Liveness probe. Returns 200 if process up.</div>
+        <pre>{ "status": "ok", "version": "1.4.2", "build": "b13" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/ready</span><span class="badge b-build">B1</span><span class="badge b-public">public</span></div>
+        <div class="desc">Readiness — checks Postgres, Redis, Odoo XML-RPC, Anthropic ping.</div>
+        <pre>{ "ready": true, "checks": { "db":"ok","redis":"ok","odoo":"ok","claude":"ok" } }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/metrics</span><span class="badge b-build">B1</span></div>
+        <div class="desc">Prometheus metrics endpoint (HTTP latency, Celery queue depth, Claude token usage).</div></div>
+    </section>
+
+    <!-- ============ MENU ============ -->
+    <section class="domain" id="menu">
+      <h2>Menu (Build 2 — Menu Alive)</h2>
+      <div class="subtitle">Text + PDF intake, AI validation, versioning, public QR menu</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/upload-text</span><span class="badge b-build">B2</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Submit raw menu text. Triggers MenuValidatorAgent (Claude). Returns parse_run_id; client polls or subscribes via WS.</div>
+        <pre>{ "text": "Tacos al Pastor — $12\nGuacamole — $8\n..." }
+// response
+{ "parse_run_id": "mp_a1b2", "status": "queued" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/upload-pdf</span><span class="badge b-build">B2</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Multipart PDF upload. pdfplumber extracts text → MenuValidatorAgent. Failure returns clean error with extraction hints.</div>
+        <div class="params"><strong>Form:</strong> <code>file: PDF (≤10MB)</code></div></div>
+
+      <div class="endpoke"></div>
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/menu/parse-runs/{id}</span><span class="badge b-build">B2</span></div>
+        <div class="desc">Poll status of a parse run. Returns extracted items, validation score, suggested categories, allergen hints.</div>
+        <pre>{ "status":"completed","validation_score":0.92,"items":[
+  {"name":"Tacos al Pastor","price":12.00,"category":"Tacos","confidence":0.95},
+  {"name":"Guacamole","price":8.00,"category":"Starters","confidence":0.91}
+]}</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/versions</span><span class="badge b-build">B2</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Create a new menu version from a parse run or from edits. Only one version may be <code>active</code> at a time.</div>
+        <pre>{ "name":"Spring 2026","source_parse_run_id":"mp_a1b2","items_override":[...] }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/menu/versions</span><span class="badge b-build">B2</span></div>
+        <div class="desc">List versions. Filter by <code>?status=draft|active|archived</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/versions/{id}/activate</span><span class="badge b-build">B2</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Set version active. Archives the previously active version. Public QR menu rotates atomically.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/menu/items</span><span class="badge b-build">B2</span></div>
+        <div class="desc">List menu items in current active version. Supports <code>?category=&amp;available_only=true</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/items</span><span class="badge b-build">B2</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Create menu item (manual). BOM extraction queued automatically when Build 3 ships.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PATCH">PATCH</span><span class="path">/api/menu/items/{id}</span><span class="badge b-build">B2</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Update price, description, availability, image_url.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method DELETE">DELETE</span><span class="path">/api/menu/items/{id}</span><span class="badge b-build">B2</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Soft-delete from current version.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/menu/{restaurant_slug}</span><span class="badge b-build">B2</span><span class="badge b-public">public</span></div>
+        <div class="desc">Public QR menu (HTML). Server-rendered, allergen-tagged, cached at edge.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/menu/qr/{restaurant_id}.png</span><span class="badge b-build">B2</span></div>
+        <div class="desc">QR code PNG pointing at the public menu URL.</div></div>
+    </section>
+
+    <!-- ============ BOM ============ -->
+    <section class="domain" id="bom">
+      <h2>BOM & Ingredients (Build 3 — Know Your Ingredients)</h2>
+      <div class="subtitle">Photo + URL intake, AI BOM extraction, chef review, allergens, food cost %</div>
+
+      <div class="note">⚠️ Build 4 (Procurement) requires <strong>100% of menu items have a confirmed BOM</strong>. Items below 0.85 confidence are gated to chef review before procurement runs.</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/items/{id}/intake/photo</span><span class="badge b-build">B3</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Upload dish photo (JPEG/PNG, ≤8MB). Stored in R2; Claude Vision extracts visible ingredients.</div>
+        <div class="params"><strong>Form:</strong> <code>file</code></div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/items/{id}/intake/url</span><span class="badge b-build">B3</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Submit a recipe URL. Backend scrapes (with anti-bot fallback chain), then BOMExtractorAgent runs.</div>
+        <pre>{ "url": "https://example.com/recipes/tacos-al-pastor" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/menu/items/{id}/extract-bom</span><span class="badge b-build">B3</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Trigger BOMExtractorAgent. Combines: item name, description, photo (if any), URL recipe (if any), prior chef edits. Returns <code>extraction_run_id</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/bom-extraction-runs/{id}</span><span class="badge b-build">B3</span></div>
+        <div class="desc">Poll status. Response includes ingredients[], per-ingredient confidence, allergen tags, food cost estimate, normalized units.</div>
+        <pre>{ "status":"completed","item_id":42,"overall_confidence":0.88,
+  "ingredients":[
+    {"name":"pork shoulder","qty":4,"unit":"oz","unit_g":113.4,"confidence":0.94,"allergens":[]},
+    {"name":"corn tortilla","qty":2,"unit":"each","confidence":0.97,"allergens":[]},
+    {"name":"pineapple","qty":0.5,"unit":"oz","confidence":0.86,"allergens":[]}
+  ],"food_cost_usd":2.41,"food_cost_pct":20.1 }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/bom/{item_id}</span><span class="badge b-build">B3</span></div>
+        <div class="desc">Confirmed BOM for an item. Includes ingredient_id, qty, unit, line_cost.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PUT">PUT</span><span class="path">/api/bom/{item_id}</span><span class="badge b-build">B3</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Replace BOM (chef review save). Sets <code>confirmed_at</code> + <code>confirmed_by</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/bom/bulk-confirm</span><span class="badge b-build">B3</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Bulk-confirm all BOMs above 0.85 confidence threshold. Body: array of item_ids.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/ingredients</span><span class="badge b-build">B3</span></div>
+        <div class="desc">Master ingredient list (deduplicated across BOMs). Filter by <code>?allergen=gluten,dairy</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PATCH">PATCH</span><span class="path">/api/ingredients/{id}</span><span class="badge b-build">B3</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Edit canonical name, allergen tags, default unit, unit_cost.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/menu/items/{id}/food-cost</span><span class="badge b-build">B3</span></div>
+        <div class="desc">Live food cost % computed from current BOM × current ingredient unit_cost.</div></div>
+    </section>
+
+    <!-- ============ PROCUREMENT ============ -->
+    <section class="domain" id="procurement">
+      <h2>Procurement (Build 4 — Smart Procurement)</h2>
+      <div class="subtitle">Menu calendar, quantity planning, vendor catalog, price comparison, PO generation</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/menu-calendar</span><span class="badge b-build">B4</span></div>
+        <div class="desc">Forecast covers per service (lunch/dinner) per day. Filter <code>?from=&amp;to=</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PUT">PUT</span><span class="path">/api/menu-calendar</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Update forecast covers per slot. Bulk array body.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/procurement/plan</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Run QuantityPlannerAgent for a date range. Returns required ingredient quantities net of on-hand inventory.</div>
+        <pre>{ "from":"2026-04-26","to":"2026-05-02" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/procurement/plans/{id}</span><span class="badge b-build">B4</span></div>
+        <div class="desc">Plan results: ingredient × required_qty × suggested_vendor × est_cost.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/vendor-catalog/upload</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Upload vendor price sheet (CSV or PDF). Claude maps vendor SKU → ingredient.</div>
+        <div class="params"><strong>Form:</strong> <code>file</code>, <code>supplier_id</code></div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/vendor-catalog</span><span class="badge b-build">B4</span></div>
+        <div class="desc">Search catalog: <code>?ingredient_id=&amp;supplier_id=&amp;in_stock=true</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/procurement/shop</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">PriceShopperAgent runs across the plan: per ingredient, picks lowest delivered cost honoring lead time + MOQ.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/purchase-orders</span><span class="badge b-build">B4</span></div>
+        <div class="desc">List POs. Filter <code>?status=draft|pending_approval|sent|received&amp;supplier_id=</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/purchase-orders</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Create PO from shop-result, manually, or from auto-reorder (B5). Lands in <code>draft</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/purchase-orders/{id}/approve</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Approve and queue email to supplier with PDF PO.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/purchase-orders/{id}/send</span><span class="badge b-build">B4</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Force-resend email (if first delivery failed).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/purchase-orders/{id}.pdf</span><span class="badge b-build">B4</span></div>
+        <div class="desc">PDF PO download. Branded letterhead, line items, totals, terms.</div></div>
+    </section>
+
+    <!-- ============ INVENTORY ============ -->
+    <section class="domain" id="inventory">
+      <h2>Inventory (Build 5 — Nothing Runs Out)</h2>
+      <div class="subtitle">Scan-in receiving, live counts, waste, PAR levels, nightly auto-reorder</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/receiving/scan</span><span class="badge b-build">B5</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Scan barcode or photograph delivery. Claude OCR matches to PO line items. Returns proposed receipt with variance flags.</div>
+        <div class="params"><strong>Form:</strong> <code>po_id</code>, <code>file (photo/barcode JSON)</code></div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/receiving/{po_id}/confirm</span><span class="badge b-build">B5</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Confirm received quantities. Posts inventory adjustments + 3-way match (PO ↔ receipt ↔ invoice when invoice arrives in B10).</div>
+        <pre>{ "lines": [ { "po_line_id": 1, "received_qty": 24, "lot": "L4421" } ] }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/inventory</span><span class="badge b-build">B5</span></div>
+        <div class="desc">Live inventory by ingredient. Filter <code>?below_par=true&amp;location_id=</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/inventory/count</span><span class="badge b-build">B5</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Submit a physical count. Variance &gt; 5% requires reason + manager approval.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/inventory/waste</span><span class="badge b-build">B5</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Log waste (spoilage/spillage/over-prep). Reduces inventory; flows to COGS variance in B9.</div>
+        <pre>{ "ingredient_id": 12, "qty": 200, "unit": "g", "reason": "spoilage" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/inventory/par-levels</span><span class="badge b-build">B5</span></div>
+        <div class="desc">PAR + reorder point per ingredient. Auto-computed from rolling 30d usage; manually overrideable.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PUT">PUT</span><span class="path">/api/inventory/par-levels/{ingredient_id}</span><span class="badge b-build">B5</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Override PAR + reorder point manually.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/inventory/reorder-monitor/run</span><span class="badge b-build">B5</span></div>
+        <div class="desc">Manually trigger ReorderMonitorAgent (also runs nightly via Celery beat). Generates draft POs for items below reorder point.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/inventory/non-food</span><span class="badge b-build">B5</span></div>
+        <div class="desc">Cleaning + paper supplies; same auto-reorder logic, separate ledger.</div></div>
+    </section>
+
+    <!-- ============ POS ORDERS ============ -->
+    <section class="domain" id="pos-orders">
+      <h2>POS Orders (Build 6 — Take the Order)</h2>
+      <div class="subtitle">Floor plan, order entry, modifiers, kitchen tickets, cash payment, shifts</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/floor-plan</span><span class="badge b-build">B6</span></div>
+        <div class="desc">Form-based floor plan: rooms, tables (id, label, seats, x/y placeholder until B7 drag editor).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PUT">PUT</span><span class="path">/api/floor-plan</span><span class="badge b-build">B6</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Save full floor plan (rooms + tables array). B7 adds <code>x, y, w, h</code> coordinates.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/tables</span><span class="badge b-build">B6</span></div>
+        <div class="desc">Live table state: open/closed, current order_id, cover count, seated_at.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders</span><span class="badge b-build">B6</span><span class="badge b-role">server</span></div>
+        <div class="desc">Open a new check on a table. Server inferred from JWT.</div>
+        <pre>{ "table_id": 12, "covers": 4 }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/orders/{id}</span><span class="badge b-build">B6</span></div>
+        <div class="desc">Full order detail: lines, modifiers, seat assignments, status.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/lines</span><span class="badge b-build">B6</span><span class="badge b-role">server</span></div>
+        <div class="desc">Add a line item. Modifiers + seat number supported.</div>
+        <pre>{ "menu_item_id": 42, "qty": 1, "modifiers":[{"id":7,"label":"no onions"}], "seat":2, "course":"main" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PATCH">PATCH</span><span class="path">/api/orders/{id}/lines/{line_id}</span><span class="badge b-build">B6</span><span class="badge b-role">server</span></div>
+        <div class="desc">Modify qty/modifiers before send.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method DELETE">DELETE</span><span class="path">/api/orders/{id}/lines/{line_id}</span><span class="badge b-build">B6</span><span class="badge b-role">server</span></div>
+        <div class="desc">Void unsent line. Sent lines require manager PIN.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/send</span><span class="badge b-build">B6</span><span class="badge b-role">server</span></div>
+        <div class="desc">Fire pending lines to kitchen. Routes by station (grill/saute/cold/bar). Pushes ticket to KDS via WebSocket.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/void</span><span class="badge b-build">B6</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Void a sent line. Requires manager PIN + reason. Logged to audit + variance reports.</div>
+        <pre>{ "line_id": 33, "manager_pin": "••••", "reason": "wrong dish" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/cash-payment</span><span class="badge b-build">B6</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Record cash tender. Build 6 supports cash-only; Stripe arrives in B7.</div>
+        <pre>{ "amount_tendered": 60.00 }
+// response → { "change_due": 7.50, "order_status": "paid" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/kitchen/tickets</span><span class="badge b-build">B6</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Active KDS tickets ordered by fire-time. WebSocket subscription preferred.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/kitchen/tickets/{id}/bump</span><span class="badge b-build">B6</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Mark line ready. Server gets WS push. Ticket clears when all lines bumped.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/shifts/open</span><span class="badge b-build">B6</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Open till. Capture starting cash drawer count.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/shifts/{id}/close</span><span class="badge b-build">B6</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Close till. Capture ending drawer count, compute over/short, finalize shift report (B7 adds PDF).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/shifts/{id}/report</span><span class="badge b-build">B6</span></div>
+        <div class="desc">JSON shift report (covers, gross, voids, payment mix, server breakout).</div></div>
+    </section>
+
+    <!-- ============ POS PAYMENTS ============ -->
+    <section class="domain" id="pos-payments">
+      <h2>POS Payments (Build 7 — Full Payments)</h2>
+      <div class="subtitle">Stripe Payment Intents (web), split bill, tips, discounts, comps, drag floor plan, PDF report</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/payment-intent</span><span class="badge b-build">B7</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Create Stripe PaymentIntent for the open balance. Returns client_secret for Stripe.js.</div>
+        <pre>{ "amount_cents": 4520, "tip_cents": 800 }
+// response → { "client_secret": "pi_..._secret_...", "intent_id": "pi_xxx" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/confirm-payment</span><span class="badge b-build">B7</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Confirm payment after Stripe.js succeeds. Server-side verifies intent status.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/split-by-item</span><span class="badge b-build">B7</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Create N child checks each owning a subset of line_ids. Returns array of child order_ids.</div>
+        <pre>{ "splits": [ { "line_ids": [1,3] }, { "line_ids": [2,4,5] } ] }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/split-by-seat</span><span class="badge b-build">B7</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Auto-split by seat number on each line. Shared lines distribute evenly.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/tip</span><span class="badge b-build">B7</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Capture tip (preset 15/18/20/25 or custom). Stored on order; pooled in B10.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/discount</span><span class="badge b-build">B7</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Apply percentage or fixed-dollar discount. Manager PIN required above threshold.</div>
+        <pre>{ "type":"percent","value":10,"reason":"birthday","manager_pin":"••••" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/orders/{id}/comp-item</span><span class="badge b-build">B7</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Comp a single line. Tracked separately from voids for variance + manager dashboard.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/shifts/{id}/report.pdf</span><span class="badge b-build">B7</span></div>
+        <div class="desc">PDF shift report — sales, payment mix, voids, comps, tips by server, cash over/short.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PUT">PUT</span><span class="path">/api/floor-plan/layout</span><span class="badge b-build">B7</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Save drag-canvas coordinates (x/y/w/h/rotation) for each table.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/stripe</span><span class="badge b-build">B7</span><span class="badge b-public">public</span></div>
+        <div class="desc">Stripe webhook (payment_intent.succeeded, charge.refunded). Signature-verified.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/orders/{id}/receipt.html</span><span class="badge b-build">B7</span></div>
+        <div class="desc">Branded HTML receipt for email or print.</div></div>
+    </section>
+
+    <!-- ============ MOBILE SYNC ============ -->
+    <section class="domain" id="mobile-sync">
+      <h2>Mobile Sync (Build 8 — KDS & Mobile POS)</h2>
+      <div class="subtitle">React Native offline-first sync, Stripe Terminal, thermal print</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/sync/bootstrap</span><span class="badge b-build">B8</span></div>
+        <div class="desc">Initial bulk download for the device: menu version, floor plan, modifiers, current shift, open orders, server roster. Returns server timestamps.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/sync/push</span><span class="badge b-build">B8</span></div>
+        <div class="desc">Mobile pushes queued mutations (orders/lines/payments) with idempotency keys. Server-authoritative conflict resolution.</div>
+        <pre>{ "operations":[ { "op_id":"uuid","type":"order.add_line","payload":{...} } ] }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/sync/pull?since=ts</span><span class="badge b-build">B8</span></div>
+        <div class="desc">Delta pull since last sync. Returns changed orders/tables/menu items.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/terminal/connection-token</span><span class="badge b-build">B8</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Issue Stripe Terminal connection token for BBPOS WisePOS E / Reader M2.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/terminal/payment-intent</span><span class="badge b-build">B8</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Create card-present PaymentIntent (P2PE).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/print/receipt</span><span class="badge b-build">B8</span></div>
+        <div class="desc">Render ESC/POS receipt for thermal printer (network or USB via mobile).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/print/kitchen</span><span class="badge b-build">B8</span></div>
+        <div class="desc">Render kitchen ticket if a station prefers paper backup to KDS screen.</div></div>
+    </section>
+
+    <!-- ============ FINANCE ============ -->
+    <section class="domain" id="finance">
+      <h2>Revenue Visibility (Build 9)</h2>
+      <div class="subtitle">Odoo Accounting, journal entries from POS, P&L, COGS variance, cash flow</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/finance/post-day</span><span class="badge b-build">B9</span></div>
+        <div class="desc">Daily Celery job (also manual). Builds journal entry batch for prior day's POS activity → Odoo. Returns batch_id.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/finance/journal-batches</span><span class="badge b-build">B9</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">List journal batches. Filter <code>?status=draft|posted|reversed</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/finance/journal-batches/{id}/approve</span><span class="badge b-build">B9</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Approve draft batch — pushes to Odoo's posted journal.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/finance/pnl</span><span class="badge b-build">B9</span><span class="badge b-role">owner</span></div>
+        <div class="desc">P&amp;L for a date range. Pulled live from Odoo Accounting.</div>
+        <div class="params"><strong>Query:</strong> <code>from</code>, <code>to</code>, <code>compare_to_period=true</code></div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/finance/cogs-variance</span><span class="badge b-build">B9</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Weekly COGS variance: theoretical (BOM-based) vs. actual (inventory movement). Per-ingredient drill-down.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/finance/cash-flow</span><span class="badge b-build">B9</span><span class="badge b-role">owner</span></div>
+        <div class="desc">90-day rolling cash flow chart: confirmed inflows (POS), confirmed outflows (paid invoices), forecast (PO commitments + payroll + tax).</div></div>
+    </section>
+
+    <!-- ============ INVOICES & PAYROLL ============ -->
+    <section class="domain" id="invoices-payroll">
+      <h2>Invoices & Payroll (Build 10 — Invoice Processing + Staff Pay)</h2>
+      <div class="subtitle">Time clock, tip pooling, vendor invoice OCR, SendGrid email ingest, Gusto payroll</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/timeclock/in</span><span class="badge b-build">B10</span></div>
+        <div class="desc">Clock in via PIN. Captures device + location.</div>
+        <pre>{ "user_id": 42, "pin": "••••" }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/timeclock/out</span><span class="badge b-build">B10</span></div>
+        <div class="desc">Clock out. Computes shift hours.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/timeclock/shifts</span><span class="badge b-build">B10</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Shift list, overtime flagged. Filter <code>?week=2026-W17</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PATCH">PATCH</span><span class="path">/api/timeclock/shifts/{id}</span><span class="badge b-build">B10</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Manager edit (forgot to clock out, etc.). Reason required + audit-logged.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/timeclock/timesheets/{id}/approve</span><span class="badge b-build">B10</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Approve weekly timesheet. Required before payroll submit.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/tips/pool</span><span class="badge b-build">B10</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Compute tip pool for a shift. 3 modes: pool-all, pool-by-hours, keep-with-server.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/payroll/runs</span><span class="badge b-build">B10</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Create Gusto payroll run from approved timesheets + tips. Lands in Gusto draft for review.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/payroll/runs/{id}/submit</span><span class="badge b-build">B10</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Submit run to Gusto for processing.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/payroll/runs</span><span class="badge b-build">B10</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Payroll run history with Gusto status.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/invoices/upload</span><span class="badge b-build">B10</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Upload vendor invoice PDF. Claude extracts; Textract fallback if confidence low.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/sendgrid/inbound</span><span class="badge b-build">B10</span><span class="badge b-public">public</span></div>
+        <div class="desc">SendGrid Inbound Parse for <code>invoices@&lt;tenant&gt;.restauro.app</code>. Attachments queued for OCR.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/invoices</span><span class="badge b-build">B10</span></div>
+        <div class="desc">Vendor invoice list. Filter <code>?status=pending|matched|approved|paid&amp;supplier_id=</code>.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/invoices/{id}</span><span class="badge b-build">B10</span></div>
+        <div class="desc">Invoice detail with 3-way match: PO, receipt, invoice. Variance flagged.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/invoices/{id}/approve</span><span class="badge b-build">B10</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Approve for payment. Build 11 schedules ACH.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/gusto</span><span class="badge b-build">B10</span><span class="badge b-public">public</span></div>
+        <div class="desc">Gusto event webhook (payroll processed, contractor paid, etc.).</div></div>
+    </section>
+
+    <!-- ============ PAYMENTS & TAX ============ -->
+    <section class="domain" id="payments-tax">
+      <h2>Vendor Payments & Tax (Build 11)</h2>
+      <div class="subtitle">Plaid bank link, ACH (Modern Treasury / Stripe fallback), Avalara/TaxJar</div>
+
+      <div class="note">Provider abstraction: <code>payment_provider</code> env switch toggles Modern Treasury ↔ Stripe ACH without code changes.</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/banking/plaid/link-token</span><span class="badge b-build">B11</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Issue Plaid Link token for bank-account onboarding.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/banking/plaid/exchange</span><span class="badge b-build">B11</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Exchange public_token for access_token. Persists encrypted.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/banking/accounts</span><span class="badge b-build">B11</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Linked bank accounts + balances.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/payments/schedule</span><span class="badge b-build">B11</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Schedule ACH payment for an approved invoice.</div>
+        <pre>{ "invoice_id": 87, "send_on": "2026-04-30", "from_account_id": 1 }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/payments</span><span class="badge b-build">B11</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Payment register. Filter by status, provider, date.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/payments/{id}/cancel</span><span class="badge b-build">B11</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Cancel a scheduled (not yet sent) payment.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/modern-treasury</span><span class="badge b-build">B11</span><span class="badge b-public">public</span></div>
+        <div class="desc">ACH lifecycle events: pending, posted, returned (R01–R85). Triggers escalation flow on returns.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/tax/lookup</span><span class="badge b-build">B11</span></div>
+        <div class="desc">Live sales-tax lookup for a POS cart (Avalara or TaxJar).</div>
+        <pre>{ "ship_to":{"zip":"94110","state":"CA"},"lines":[{"product_id":42,"qty":1,"unit_price":12}] }</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/tax/obligations</span><span class="badge b-build">B11</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Upcoming tax obligations (sales, use, payroll). Due dates pulled from provider API, not hardcoded.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/tax/obligations/{id}/remit</span><span class="badge b-build">B11</span><span class="badge b-role">owner</span></div>
+        <div class="desc">One-click ACH remittance for a tax obligation.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/tax/reports/monthly</span><span class="badge b-build">B11</span><span class="badge b-role">accountant</span></div>
+        <div class="desc">Monthly remittance report by jurisdiction (PDF + CSV).</div></div>
+    </section>
+
+    <!-- ============ CUSTOMERS ============ -->
+    <section class="domain" id="customers">
+      <h2>Customers (Build 12 — Know Your Customers)</h2>
+      <div class="subtitle">Profiles, reviews, NPS, loyalty, reservations</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/customers</span><span class="badge b-build">B12</span></div>
+        <div class="desc">Search customers by name/phone/email. Pagination supported.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/customers/{id}</span><span class="badge b-build">B12</span></div>
+        <div class="desc">Profile + visits + favorites + lifetime value + churn risk + consent flags.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/customers</span><span class="badge b-build">B12</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Create or merge customer at POS checkout. Phone is primary match key.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/customers/{id}/export</span><span class="badge b-build">B12</span><span class="badge b-role">owner</span></div>
+        <div class="desc">GDPR/CCPA data export (JSON + CSV bundle).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method DELETE">DELETE</span><span class="path">/api/customers/{id}</span><span class="badge b-build">B12</span><span class="badge b-role">owner</span></div>
+        <div class="desc">GDPR/CCPA right-to-delete. Anonymizes order history (keeps aggregates).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/reviews</span><span class="badge b-build">B12</span></div>
+        <div class="desc">Unified inbox: Google + Yelp (B12), TripAdvisor added in B13. Filter by source, sentiment, rating, urgency.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/reviews/{id}/draft-response</span><span class="badge b-build">B12</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Claude drafts response in configured tone (warm/professional/playful/apologetic).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/reviews/{id}/publish-response</span><span class="badge b-build">B12</span><span class="badge b-role">manager</span></div>
+        <div class="desc">Publish to source platform via Google Business Profile / Yelp / TripAdvisor APIs.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/nps/send</span><span class="badge b-build">B12</span></div>
+        <div class="desc">Internal: queue NPS SMS 2h after checkout (Twilio).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/nps/results</span><span class="badge b-build">B12</span><span class="badge b-role">manager</span></div>
+        <div class="desc">NPS trend, promoters/detractors, server breakdown.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/loyalty/enroll</span><span class="badge b-build">B12</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Enroll customer at POS prompt. Captures consent flags.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/loyalty/redeem</span><span class="badge b-build">B12</span><span class="badge b-role">cashier</span></div>
+        <div class="desc">Redeem points against an open order.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/loyalty/transactions/{customer_id}</span><span class="badge b-build">B12</span></div>
+        <div class="desc">Earn/redeem ledger.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/reservations</span><span class="badge b-build">B12</span><span class="badge b-role">host</span></div>
+        <div class="desc">Unified reservation calendar (OpenTable + Resy + internal walk-ins).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/reservations</span><span class="badge b-build">B12</span><span class="badge b-role">host</span></div>
+        <div class="desc">Create internal reservation or walk-in waitlist entry.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PATCH">PATCH</span><span class="path">/api/reservations/{id}</span><span class="badge b-build">B12</span><span class="badge b-role">host</span></div>
+        <div class="desc">Update party, time, table, status. Bidirectional sync to source.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/waitlist/{id}/notify</span><span class="badge b-build">B12</span><span class="badge b-role">host</span></div>
+        <div class="desc">Send "your table's ready" SMS via Twilio.</div></div>
+    </section>
+
+    <!-- ============ AI ============ -->
+    <section class="domain" id="ai">
+      <h2>AI & Analytics (Build 13 — AI Brain)</h2>
+      <div class="subtitle">Menu engineering, anomalies, weekly digest, Ask Restauro NL query, recipes, nutrition</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/analytics/menu-matrix</span><span class="badge b-build">B13</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Star/Plow Horse/Puzzle/Dog matrix. Each item has Claude-generated explanation + suggested action.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/analytics/combos</span><span class="badge b-build">B13</span></div>
+        <div class="desc">Market-basket pairings with support, confidence, lift. Surfaces to POS upsell prompts.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/analytics/reorder-rate</span><span class="badge b-build">B13</span></div>
+        <div class="desc">% of customers ordering each item on a return visit.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/analytics/item-heatmap/{id}</span><span class="badge b-build">B13</span></div>
+        <div class="desc">Time-of-day × day-of-week demand heatmap.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/anomalies</span><span class="badge b-build">B13</span></div>
+        <div class="desc">Detected anomalies (revenue drop, food cost spike, server void rate, ingredient usage spike, negative-review cluster). Each carries Claude-generated explanation.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/anomalies/{id}/acknowledge</span><span class="badge b-build">B13</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Acknowledge an alert. Records who and when.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/ai/digest/generate</span><span class="badge b-build">B13</span></div>
+        <div class="desc">Internal — runs Monday 7am via Celery beat. Generates 400–600 word digest.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/ai/digest/latest</span><span class="badge b-build">B13</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Latest weekly digest (markdown + delivery status).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/ai/query</span><span class="badge b-build">B13</span><span class="badge b-role">owner</span></div>
+        <div class="desc">"Ask Restauro" — natural language → query plan → read-only execute → answer + chart.</div>
+        <pre>{ "question": "Which server had the highest avg check last Saturday?" }
+// response
+{ "answer":"Hugo, with $74.20 avg check across 22 covers.",
+  "chart":{"type":"bar","data":[...]}, "latency_ms":2840 }</pre>
+        <div class="note">Read-only enforced. Any UPDATE/DELETE in generated SQL → graceful error. Capped at 1,000 rows.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/ai/suggest-recipes</span><span class="badge b-build">B13</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Claude suggests dishes from current inventory. Returns ≥3 candidates with ingredients + estimated food cost.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/ai/refine-recipe</span><span class="badge b-build">B13</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Refine an existing recipe ("make this vegan", "reduce cost 15%"). Returns modified BOM + steps.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/api/nutrition/analyze</span><span class="badge b-build">B13</span></div>
+        <div class="desc">USDA FoodData Central lookup. Calories + macros per menu item; surfaces on QR menu.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/recipes/{item_id}</span><span class="badge b-build">B13</span></div>
+        <div class="desc">Formal recipe (yield, prep time, cook time, plating notes, steps).</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method PUT">PUT</span><span class="path">/api/recipes/{item_id}</span><span class="badge b-build">B13</span><span class="badge b-role">chef</span></div>
+        <div class="desc">Save recipe edits.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method GET">GET</span><span class="path">/api/dashboard/executive</span><span class="badge b-build">B13</span><span class="badge b-role">owner</span></div>
+        <div class="desc">Executive home: revenue vs last week, covers vs forecast, avg check, food cost %, labor %, reviews today, cash position, prioritized alerts. Loads &lt; 2s.</div></div>
+    </section>
+
+    <!-- ============ WEBHOOKS ============ -->
+    <section class="domain" id="webhooks">
+      <h2>Inbound Webhooks (consolidated)</h2>
+      <div class="subtitle">All inbound third-party callbacks. Signature-verified. Dedup via event_id.</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/stripe</span><span class="badge b-build">B7</span><span class="badge b-public">public</span></div>
+        <div class="desc">Card payments + Terminal events.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/sendgrid/inbound</span><span class="badge b-build">B10</span><span class="badge b-public">public</span></div>
+        <div class="desc">Inbound parse for invoice emails.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/gusto</span><span class="badge b-build">B10</span><span class="badge b-public">public</span></div>
+        <div class="desc">Payroll lifecycle.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/modern-treasury</span><span class="badge b-build">B11</span><span class="badge b-public">public</span></div>
+        <div class="desc">ACH lifecycle including R01–R85 returns.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/plaid</span><span class="badge b-build">B11</span><span class="badge b-public">public</span></div>
+        <div class="desc">Bank-link health, transaction updates.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/twilio/sms</span><span class="badge b-build">B12</span><span class="badge b-public">public</span></div>
+        <div class="desc">Inbound SMS for NPS replies + waitlist confirmations.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/opentable</span><span class="badge b-build">B12</span><span class="badge b-public">public</span></div>
+        <div class="desc">Reservation create/update/cancel.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/resy</span><span class="badge b-build">B12</span><span class="badge b-public">public</span></div>
+        <div class="desc">Reservation create/update/cancel.</div></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method POST">POST</span><span class="path">/webhooks/google-business</span><span class="badge b-build">B12</span><span class="badge b-public">public</span></div>
+        <div class="desc">Review notifications (where supported; otherwise polled).</div></div>
+    </section>
+
+    <!-- ============ WEBSOCKET ============ -->
+    <section class="domain" id="websocket">
+      <h2>WebSocket Channels</h2>
+      <div class="subtitle">FastAPI WebSocket + Redis pub/sub fan-out</div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method WS">WS</span><span class="path">/ws/{restaurant_id}</span><span class="badge b-build">B6</span></div>
+        <div class="desc">Single per-restaurant socket; client subscribes to channels.</div>
+        <pre>// channels
+"orders"      → order open / line added / line voided / paid
+"kitchen"     → ticket fired / line bumped / all-clear
+"tables"      → table state changes
+"alerts"      → anomalies, negative reviews, below-PAR
+"sync"        → mobile cross-device invalidations (B8)</pre></div>
+
+      <div class="endpoint"><div class="endpoint-header"><span class="method WS">WS</span><span class="path">/ws/kds/{station_id}</span><span class="badge b-build">B6</span></div>
+        <div class="desc">Dedicated KDS station socket — receives only that station's tickets.</div></div>
+    </section>
+
+    <div style="text-align:center; padding:32px; color:var(--muted); font-size:13px;">
+      Restauro v1 · API Reference · Generated 2026-04 · OpenAPI 3.1 spec served at <code>/api/openapi.json</code>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Search filter
+  const search = document.getElementById('search');
+  const endpoints = document.querySelectorAll('.endpoint');
+  const domains = document.querySelectorAll('.domain');
+  search.addEventListener('input', e => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) {
+      endpoints.forEach(el => el.classList.remove('hidden'));
+      domains.forEach(el => el.classList.remove('hidden'));
+      return;
+    }
+    domains.forEach(d => {
+      let anyVisible = false;
+      d.querySelectorAll('.endpoint').forEach(ep => {
+        const hit = ep.textContent.toLowerCase().includes(q);
+        ep.classList.toggle('hidden', !hit);
+        if (hit) anyVisible = true;
+      });
+      // keep "About" + non-endpoint domains visible always
+      if (d.querySelectorAll('.endpoint').length === 0) return;
+      d.classList.toggle('hidden', !anyVisible);
+    });
+  });
+
+  // Active sidebar link on scroll
+  const navLinks = document.querySelectorAll('nav a');
+  const sections = Array.from(document.querySelectorAll('section.domain'));
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+      }
+    });
+  }, { rootMargin: '-100px 0px -70% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

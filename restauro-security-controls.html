@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restauro — Security Controls &amp; Compliance Reference</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-900: #1e3a5f;
+      --blue-800: #1e40af;
+      --blue-700: #1d4ed8;
+      --blue-100: #dbeafe;
+      --blue-50:  #eff6ff;
+      --amber-500: #f59e0b;
+      --amber-100: #fef3c7;
+      --amber-50:  #fffbeb;
+      --green-600: #16a34a;
+      --green-100: #dcfce7;
+      --red-600:   #dc2626;
+      --red-100:   #fee2e2;
+      --gray-900:  #111827;
+      --gray-700:  #374151;
+      --gray-500:  #6b7280;
+      --gray-300:  #d1d5db;
+      --gray-100:  #f3f4f6;
+      --gray-50:   #f9fafb;
+      --white:     #ffffff;
+      --sidebar-w: 260px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", "Fira Code", Consolas, "Liberation Mono", monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--gray-900);
+      background: var(--gray-50);
+      line-height: 1.65;
+      display: flex;
+    }
+
+    /* ── Sidebar / TOC ────────────────────────────────────────────────── */
+    #toc {
+      position: sticky;
+      top: 0;
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--gray-900);
+      color: var(--gray-300);
+      padding: 0 0 2rem;
+      flex-shrink: 0;
+    }
+
+    #toc-header {
+      background: var(--blue-800);
+      padding: 1.25rem 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    #toc-header .logo {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--white);
+      letter-spacing: -0.02em;
+    }
+
+    #toc-header .logo span {
+      color: var(--amber-500);
+    }
+
+    #toc-header .doc-label {
+      font-size: 0.68rem;
+      color: var(--blue-100);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 0.2rem;
+    }
+
+    #toc nav { padding: 0.75rem 0; }
+
+    #toc nav a {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.45rem 1rem;
+      font-size: 0.78rem;
+      color: var(--gray-300);
+      text-decoration: none;
+      line-height: 1.4;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    #toc nav a:hover { background: rgba(255,255,255,0.07); color: var(--white); }
+    #toc nav a.active { background: var(--blue-800); color: var(--white); }
+
+    #toc nav a .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--blue-700);
+      color: var(--white);
+      font-size: 0.65rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    #toc .meta {
+      padding: 1rem 1rem 0;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.7rem;
+      color: var(--gray-500);
+    }
+
+    /* ── Main content ─────────────────────────────────────────────────── */
+    #main {
+      flex: 1;
+      min-width: 0;
+      padding: 0 0 4rem;
+    }
+
+    /* ── Page header ──────────────────────────────────────────────────── */
+    #page-header {
+      background: linear-gradient(135deg, var(--blue-800) 0%, var(--blue-900) 100%);
+      color: var(--white);
+      padding: 3rem 3rem 2.5rem;
+      margin-bottom: 2rem;
+    }
+
+    #page-header h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    #page-header h1 span { color: var(--amber-500); }
+
+    #page-header .subtitle {
+      margin-top: 0.5rem;
+      font-size: 0.95rem;
+      color: var(--blue-100);
+    }
+
+    #page-header .meta-row {
+      display: flex;
+      gap: 2rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    #page-header .meta-item {
+      font-size: 0.78rem;
+      color: var(--blue-100);
+    }
+
+    #page-header .meta-item strong { color: var(--white); }
+
+    /* ── Sections ─────────────────────────────────────────────────────── */
+    .section {
+      background: var(--white);
+      margin: 0 2rem 1.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--gray-200, #e5e7eb);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.25rem 1.5rem;
+      background: var(--blue-50);
+      border-bottom: 1px solid var(--blue-100);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .section-header:hover { background: var(--blue-100); }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--blue-800);
+      color: var(--white);
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--blue-800);
+      flex: 1;
+    }
+
+    .section-chevron {
+      color: var(--blue-700);
+      transition: transform 0.25s;
+      font-size: 1rem;
+    }
+
+    .section-body {
+      padding: 1.5rem;
+    }
+
+    /* ── Typography ───────────────────────────────────────────────────── */
+    h3 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--blue-800);
+      margin: 1.25rem 0 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h3:first-child { margin-top: 0; }
+
+    p { margin-bottom: 0.75rem; color: var(--gray-700); font-size: 0.9rem; }
+
+    ul, ol {
+      margin: 0.5rem 0 0.75rem 1.25rem;
+      color: var(--gray-700);
+      font-size: 0.9rem;
+    }
+
+    li { margin-bottom: 0.35rem; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.8em;
+      background: var(--gray-100);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+      color: var(--blue-800);
+    }
+
+    /* ── Tables ───────────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; margin: 0.75rem 0 1rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    thead tr { background: var(--blue-800); color: var(--white); }
+    thead th { padding: 0.6rem 0.75rem; text-align: left; font-weight: 600; white-space: nowrap; }
+
+    tbody tr:nth-child(even) { background: var(--gray-50); }
+    tbody tr:hover { background: var(--blue-50); }
+    tbody td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+
+    /* ── Badge system ─────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      padding: 0.2em 0.6em;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-compliant  { background: var(--green-100); color: var(--green-600); }
+    .badge-gap        { background: var(--amber-100); color: #b45309; }
+    .badge-na         { background: var(--gray-100);  color: var(--gray-500); }
+    .badge-critical   { background: var(--red-100);   color: var(--red-600); }
+    .badge-info       { background: var(--blue-100);  color: var(--blue-800); }
+
+    /* permission cells */
+    .perm-yes  { text-align: center; color: var(--green-600); font-weight: 700; }
+    .perm-no   { text-align: center; color: var(--gray-300); }
+    .perm-pin  { text-align: center; color: #b45309; font-weight: 600; font-size: 0.75rem; }
+    .perm-ro   { text-align: center; color: var(--blue-800); font-weight: 600; font-size: 0.75rem; }
+
+    /* ── Alert / callout boxes ────────────────────────────────────────── */
+    .callout {
+      border-left: 4px solid var(--blue-700);
+      background: var(--blue-50);
+      padding: 0.75rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin: 0.75rem 0;
+      font-size: 0.85rem;
+      color: var(--gray-700);
+    }
+
+    .callout.warning {
+      border-color: var(--amber-500);
+      background: var(--amber-50);
+    }
+
+    .callout.danger {
+      border-color: var(--red-600);
+      background: var(--red-100);
+    }
+
+    .callout strong { color: var(--gray-900); }
+
+    /* ── Sub-section collapsible ──────────────────────────────────────── */
+    details.sub {
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      margin: 0.75rem 0;
+    }
+
+    details.sub summary {
+      padding: 0.6rem 0.9rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--blue-800);
+      user-select: none;
+      list-style: none;
+    }
+
+    details.sub summary::before {
+      content: "▶ ";
+      font-size: 0.7em;
+    }
+
+    details.sub[open] summary::before { content: "▼ "; }
+
+    details.sub .sub-body {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--gray-300);
+      font-size: 0.875rem;
+    }
+
+    /* ── Severity chips ───────────────────────────────────────────────── */
+    .sev { display: inline-block; padding: 0.2em 0.65em; border-radius: 4px; font-weight: 700; font-size: 0.72rem; }
+    .sev-p0 { background: #7f1d1d; color: #fff; }
+    .sev-p1 { background: var(--red-600); color: #fff; }
+    .sev-p2 { background: var(--amber-500); color: #fff; }
+    .sev-p3 { background: var(--blue-700); color: #fff; }
+
+    /* ── Footer ───────────────────────────────────────────────────────── */
+    #footer {
+      margin: 2rem 2rem 0;
+      padding: 1.25rem 1.5rem;
+      background: var(--gray-100);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--gray-500);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* ── Print styles ─────────────────────────────────────────────────── */
+    @media print {
+      body { display: block; background: white; }
+      #toc { display: none; }
+      #main { padding: 0; }
+      #page-header { padding: 2rem; }
+      .section { margin: 0 0 1rem; break-inside: avoid; box-shadow: none; }
+      .section-header { cursor: default; }
+      .section-body { display: block !important; }
+      details.sub { break-inside: avoid; }
+      details.sub .sub-body { display: block; }
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      #toc { width: 100%; min-width: 0; height: auto; position: relative; }
+      .section { margin: 0 0.75rem 1rem; }
+      #page-header { padding: 1.5rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- SIDEBAR TOC                                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<aside id="toc">
+  <div id="toc-header">
+    <div class="logo">Restauro<span>.</span></div>
+    <div class="doc-label">Security Controls Reference</div>
+  </div>
+  <nav>
+    <a href="#s1"><span class="num">1</span> Authentication &amp; Sessions</a>
+    <a href="#s2"><span class="num">2</span> Role-Based Access Control</a>
+    <a href="#s3"><span class="num">3</span> Data Encryption</a>
+    <a href="#s4"><span class="num">4</span> PCI DSS Compliance</a>
+    <a href="#s5"><span class="num">5</span> API Security</a>
+    <a href="#s6"><span class="num">6</span> AI / Claude API Security</a>
+    <a href="#s7"><span class="num">7</span> PII &amp; Privacy (GDPR/CCPA)</a>
+    <a href="#s8"><span class="num">8</span> Infrastructure &amp; Deployment</a>
+    <a href="#s9"><span class="num">9</span> Incident Response</a>
+    <a href="#s10"><span class="num">10</span> Security by Build</a>
+  </nav>
+  <div class="meta">
+    <div>Version 1.0 — April 2026</div>
+    <div style="margin-top:0.3rem;">Classification: <strong style="color:#f59e0b;">Internal / Confidential</strong></div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- MAIN CONTENT                                                       -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="main">
+
+  <!-- Page header -->
+  <div id="page-header">
+    <h1>Restauro — <span>Security Controls</span><br>&amp; Compliance Reference</h1>
+    <p class="subtitle">Comprehensive security posture for a multi-tenant restaurant management SaaS platform</p>
+    <div class="meta-row">
+      <div class="meta-item"><strong>Stack:</strong> Odoo 17 · FastAPI · React PWA · React Native</div>
+      <div class="meta-item"><strong>Integrations:</strong> Stripe · Plaid · Gusto · Twilio · SendGrid · Avalara</div>
+      <div class="meta-item"><strong>Compliance targets:</strong> PCI DSS SAQ A · CCPA · GDPR (future)</div>
+      <div class="meta-item"><strong>Document version:</strong> 1.0 · April 24, 2026</div>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 1 — AUTHENTICATION & SESSION MANAGEMENT               -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s1">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">1</span>
+      <span class="section-title">Authentication &amp; Session Management</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Token Architecture</h3>
+      <p>Restauro uses a dual-token JWT scheme. The FastAPI layer issues both tokens on successful login. No session state is stored server-side; all session context is encoded in the JWT payload (<code>tenant_id</code>, <code>restaurant_id</code>, <code>role</code>, <code>sub</code>).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Token</th><th>Lifetime</th><th>Storage</th><th>Rotation</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Access token (JWT)</td><td>15 minutes</td><td>Memory (not localStorage)</td><td>Refreshed silently before expiry</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Refresh token (JWT)</td><td>7 days</td><td><code>httpOnly; Secure; SameSite=Strict</code> cookie</td><td>Rotated on each use (refresh-token rotation)</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>Why memory for the access token?</strong> Storing the short-lived access token in JavaScript memory (not <code>localStorage</code> or <code>sessionStorage</code>) eliminates XSS-based token theft. An attacker who injects script cannot exfiltrate the token via <code>localStorage.getItem()</code>.
+      </div>
+
+      <h3>Multi-Factor Authentication (MFA)</h3>
+      <p>TOTP-based MFA is implemented via a standard authenticator app (Google Authenticator, Authy, 1Password). TOTP codes are 6 digits, 30-second window, with ±1 step tolerance for clock skew.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Role</th><th>MFA Requirement</th><th>Enforcement</th></tr></thead>
+          <tbody>
+            <tr><td>Owner</td><td>Required — cannot disable</td><td>Login blocked if TOTP secret not enrolled</td></tr>
+            <tr><td>Manager</td><td>Strongly recommended — optional</td><td>Persistent warning banner; audit log entry if not enrolled</td></tr>
+            <tr><td>Chef</td><td>Optional</td><td>No enforcement</td></tr>
+            <tr><td>Staff</td><td>Optional</td><td>No enforcement; PIN used for POS actions instead</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>TOTP secrets are stored encrypted at column level (see Section 3). Recovery codes (8× 16-char random hex) are generated at enrollment, shown once, and stored as bcrypt hashes.</p>
+
+      <h3>Odoo Session Bridge</h3>
+      <p>Odoo 17 uses its own cookie-based session management. The FastAPI layer bridges authentication via <code>odoo_client.py</code>: upon successful JWT login, the service authenticates to Odoo using a service-account credential scoped to the tenant's database, then forwards Odoo's <code>session_id</code> cookie internally. The user never sees Odoo credentials. The Odoo admin interface (<code>:8069</code>) is <strong>not</strong> exposed to the public internet — it sits behind the internal network boundary.</p>
+      <div class="callout warning">
+        <strong>Gap ⚠:</strong> Odoo's native session and the JWT access token have independent expiry timers. If a JWT is revoked (logout), the Odoo session may persist until its own expiry unless explicitly invalidated via the <code>odoo_client.py</code> logout call. Acceptance criterion: logout endpoint must call <code>/web/session/destroy</code> on the Odoo backend before returning 200 to the client.
+      </div>
+
+      <h3>Password Policy</h3>
+      <ul>
+        <li>Minimum 12 characters; must include at least one uppercase, lowercase, digit, and symbol</li>
+        <li>Passwords hashed with <strong>bcrypt</strong> (cost factor 12) — never stored in plaintext or with reversible encryption</li>
+        <li>Last 5 passwords stored as bcrypt hashes; reuse rejected at change time</li>
+        <li>Password complexity enforced at API layer (Pydantic validator) <em>and</em> UI layer (real-time feedback)</li>
+        <li>Temporary passwords (password-reset flow) expire after 1 hour and are single-use</li>
+      </ul>
+
+      <h3>Brute-Force Protection</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Threshold</th><th>Response</th><th>Reset</th></tr></thead>
+          <tbody>
+            <tr><td>Failed login (by username)</td><td>5 consecutive failures</td><td>Account locked for 15 minutes</td><td>Automatic after lockout period; or admin unlock</td></tr>
+            <tr><td>Failed login (by IP)</td><td>20 failures in 10 min</td><td>IP blocked for 1 hour; WAF rule triggered</td><td>Automatic; persistent block if pattern continues</td></tr>
+            <tr><td>Failed MFA code</td><td>5 consecutive failures</td><td>MFA locked for 15 minutes; email notification to account owner</td><td>Automatic after lockout period</td></tr>
+            <tr><td>Manager PIN (POS)</td><td>3 failures</td><td>PIN entry disabled for 5 minutes; audit log entry</td><td>Automatic</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Backoff is implemented in Redis with a sliding window counter. Lock state is keyed on <code>sha256(username)</code> and <code>sha256(ip)</code> — never raw PII in Redis keys.</p>
+
+      <h3>Session Revocation</h3>
+      <ul>
+        <li><strong>On logout:</strong> Refresh token cookie cleared (Set-Cookie with <code>Max-Age=0</code>); JWT refresh token added to a Redis denylist keyed by <code>jti</code> claim; Odoo session destroyed</li>
+        <li><strong>On password change:</strong> All active refresh tokens for the user are revoked (denylist all <code>jti</code>s in the user's refresh token set); user must re-authenticate on all devices</li>
+        <li><strong>On role change:</strong> Active sessions terminated; user re-authenticates with new permissions on next login</li>
+        <li><strong>Admin revocation:</strong> Owner can invalidate all sessions for any user in their tenant via the admin panel</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 2 — RBAC                                               -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s2">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">2</span>
+      <span class="section-title">Role-Based Access Control (RBAC)</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Role Definitions</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Role</th><th>Description</th><th>Typical User</th><th>MFA Required</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Owner</strong></td><td>Full access to all data for their tenant. Can configure integrations, approve high-value transactions, and manage all users.</td><td>Restaurant owner / managing partner</td><td>Yes</td></tr>
+            <tr><td><strong>Manager</strong></td><td>Operational control. Can approve invoices, manage payroll, comp items, access financial reports. Cannot change integrations or billing.</td><td>General manager, floor manager</td><td>Recommended</td></tr>
+            <tr><td><strong>Chef</strong></td><td>Read/write on menu, recipes, BOM, procurement requests. No access to financials, payroll, or customer PII.</td><td>Executive chef, sous chef</td><td>Optional</td></tr>
+            <tr><td><strong>Staff</strong></td><td>POS order entry, time clock, own timesheet. No access to other staff data, financials, or admin.</td><td>Server, bartender, host</td><td>Optional</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Permission Matrix</h3>
+      <p>Legend: <strong>✓</strong> = Full access &nbsp;|&nbsp; <strong>RO</strong> = Read-only &nbsp;|&nbsp; <strong>PIN</strong> = Requires Manager PIN &nbsp;|&nbsp; <strong>—</strong> = No access</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature Area</th>
+              <th>Action</th>
+              <th style="text-align:center;">Owner</th>
+              <th style="text-align:center;">Manager</th>
+              <th style="text-align:center;">Chef</th>
+              <th style="text-align:center;">Staff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Menu & BOM -->
+            <tr><td rowspan="4"><strong>Menu &amp; BOM</strong></td><td>View menu / recipes</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-ro">RO</td></tr>
+            <tr><td>Create / edit menu items, BOM</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td></tr>
+            <tr><td>Delete menu item</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Publish / unpublish items</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td></tr>
+            <!-- Procurement -->
+            <tr><td rowspan="3"><strong>Procurement</strong></td><td>View purchase orders</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td></tr>
+            <tr><td>Create / edit POs</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td></tr>
+            <tr><td>Approve PO &gt; threshold</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <!-- POS -->
+            <tr><td rowspan="5"><strong>POS / Orders</strong></td><td>Take / modify orders</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-yes">✓</td></tr>
+            <tr><td>Void order items</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-pin">PIN</td></tr>
+            <tr><td>Apply discount</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-pin">PIN</td></tr>
+            <tr><td>Comp item (below threshold)</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Comp item (above $20 threshold)</td><td class="perm-yes">✓</td><td class="perm-pin">PIN</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <!-- Payments -->
+            <tr><td rowspan="3"><strong>Payments</strong></td><td>Process card/digital payments</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-yes">✓</td></tr>
+            <tr><td>View payment history</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Issue refund</td><td class="perm-yes">✓</td><td class="perm-pin">PIN</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <!-- Finance -->
+            <tr><td rowspan="4"><strong>Finance &amp; Reporting</strong></td><td>View shift reports</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>View P&amp;L / financial reports</td><td class="perm-yes">✓</td><td class="perm-ro">RO</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Approve vendor invoices (≤$500)</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Approve vendor invoices (&gt;$500)</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <!-- Payroll -->
+            <tr><td rowspan="3"><strong>Payroll</strong></td><td>View timesheets (own)</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-ro">Own only</td></tr>
+            <tr><td>Approve timesheets</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Submit payroll to Gusto</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <!-- AI Query -->
+            <tr><td rowspan="2"><strong>AI Query ("Ask Restauro")</strong></td><td>Natural language analytics queries</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-ro">Menu/inventory only</td><td class="perm-no">—</td></tr>
+            <tr><td>View AI query history</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <!-- Admin -->
+            <tr><td rowspan="4"><strong>Admin</strong></td><td>Manage users / roles</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Configure integrations (Stripe, Plaid, Gusto)</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>View audit log</td><td class="perm-yes">✓</td><td class="perm-ro">RO</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+            <tr><td>Manage loyalty / NPS settings</td><td class="perm-yes">✓</td><td class="perm-yes">✓</td><td class="perm-no">—</td><td class="perm-no">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Row-Level Security</h3>
+      <p>Every authenticated FastAPI request carries a JWT with <code>tenant_id</code> and <code>restaurant_id</code> claims. A FastAPI dependency (<code>get_current_context()</code>) extracts these claims and injects them into every database query via an Odoo domain filter or a direct SQL <code>WHERE</code> clause. No query reaches the database without these scope filters.</p>
+      <ul>
+        <li><code>tenant_id</code> — isolates the restaurant chain (multi-tenancy boundary)</li>
+        <li><code>restaurant_id</code> — isolates the specific location within the chain</li>
+        <li>Staff see only their own timesheet records; the query appends <code>AND staff_id = {jwt.sub}</code></li>
+        <li>Cross-tenant queries are architecturally impossible at the application layer; the Odoo database uses separate schemas per tenant in production</li>
+      </ul>
+
+      <h3>Manager PIN for High-Value POS Actions</h3>
+      <p>The following POS actions require a 4–6 digit Manager PIN entered at time of action (not a stored session privilege):</p>
+      <ul>
+        <li>Comps above the <code>comp_threshold</code> (default $20, configurable per restaurant)</li>
+        <li>Void of any already-sent order item</li>
+        <li>Shift override (manual cash correction)</li>
+        <li>Refund of any settled payment</li>
+      </ul>
+      <p>The PIN is validated server-side (<code>POST /api/pos/verify-pin</code>), never client-side. PIN attempt failures are rate-limited (3 failures → 5-minute lockout, logged to audit).</p>
+
+      <h3>Audit Log</h3>
+      <p>Every role-gated action writes a record to <code>restauro.audit_log</code>. The table is append-only; no update or delete permission is granted to the application user.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>UUID</td><td>Immutable record identifier</td></tr>
+            <tr><td><code>tenant_id</code></td><td>UUID</td><td>Tenant scope</td></tr>
+            <tr><td><code>restaurant_id</code></td><td>UUID</td><td>Location scope</td></tr>
+            <tr><td><code>actor_id</code></td><td>UUID</td><td>User who performed the action</td></tr>
+            <tr><td><code>actor_role</code></td><td>enum</td><td>Role at time of action</td></tr>
+            <tr><td><code>action</code></td><td>string</td><td>e.g., <code>COMP_ITEM</code>, <code>VOID_ORDER_ITEM</code>, <code>PAYROLL_SUBMITTED</code></td></tr>
+            <tr><td><code>target_model</code></td><td>string</td><td>Odoo model name</td></tr>
+            <tr><td><code>target_id</code></td><td>int/UUID</td><td>Record ID affected</td></tr>
+            <tr><td><code>before_json</code></td><td>JSONB</td><td>Relevant field values before change</td></tr>
+            <tr><td><code>after_json</code></td><td>JSONB</td><td>Relevant field values after change</td></tr>
+            <tr><td><code>reason</code></td><td>text</td><td>User-supplied reason (required for voids, comps, discounts)</td></tr>
+            <tr><td><code>ip_address</code></td><td>inet</td><td>Client IP at time of action</td></tr>
+            <tr><td><code>timestamp</code></td><td>timestamptz</td><td>Server time (UTC)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 3 — DATA ENCRYPTION                                    -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s3">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">3</span>
+      <span class="section-title">Data Encryption &amp; Protection</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>In Transit</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Channel</th><th>Protocol</th><th>Enforcement</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Client → Cloudflare → FastAPI</td><td>TLS 1.3 (TLS 1.2 minimum)</td><td>Cloudflare "Full (Strict)" mode; HSTS <code>max-age=31536000; includeSubDomains; preload</code></td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>HTTP redirect</td><td>301 → HTTPS</td><td>HTTP requests redirected at Cloudflare edge; no plaintext HTTP reaches origin</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>WebSocket (POS ↔ KDS)</td><td>WSS (TLS 1.3)</td><td><code>wss://</code> enforced; <code>ws://</code> connections rejected</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>FastAPI → Odoo (internal)</td><td>TLS 1.2+</td><td>Internal service mesh; certificate pinning on service account</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>FastAPI → Redis (internal)</td><td>TLS 1.2+ (Redis TLS)</td><td>Redis configured with <code>tls-port</code>; plain port disabled</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>FastAPI → External APIs (Stripe, Plaid, Gusto, Twilio)</td><td>TLS 1.2+ (provider enforced)</td><td>Certificate validation enforced in all HTTP client calls; no <code>verify=False</code> permitted</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>At Rest</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data Store</th><th>Encryption Method</th><th>Key Owner</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>PostgreSQL 15 (primary)</td><td>Transparent Data Encryption (TDE) via AWS RDS encryption</td><td>AWS KMS — per-tenant CMK</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Cloudflare R2 (file storage)</td><td>Server-side AES-256 (automatic)</td><td>Cloudflare KMS</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Redis (cache / pub-sub)</td><td>Encrypted EBS volume (AWS ElastiCache)</td><td>AWS KMS</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Nightly pg_dump backups</td><td>AES-256 via <code>gpg --symmetric</code> before upload</td><td>Backup encryption key in AWS Secrets Manager</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Column-Level Encryption for Sensitive Fields</h3>
+      <p>Disk encryption alone is insufficient for the most sensitive fields. The following fields are encrypted at the application layer before being written to the database, using AES-256-GCM with a key fetched from KMS at startup and held in process memory:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Field</th><th>Sensitivity</th><th>Encryption</th></tr></thead>
+          <tbody>
+            <tr><td><code>restauro.bank_account</code></td><td><code>plaid_access_token_encrypted</code></td><td>Plaid API credential — grants bank account read access</td><td>AES-256-GCM; plaintext never logged</td></tr>
+            <tr><td><code>restauro.bank_account</code></td><td><code>account_routing_number</code></td><td>ACH routing detail</td><td>AES-256-GCM</td></tr>
+            <tr><td><code>restauro.staff</code></td><td><code>ssn_reference_encrypted</code></td><td>SSN or last-4 (sourced from Gusto); required for payroll compliance</td><td>AES-256-GCM; only decrypted inside Gusto payroll compilation job</td></tr>
+            <tr><td><code>auth.totp_secret</code></td><td><code>secret_encrypted</code></td><td>TOTP seed — possession grants MFA bypass</td><td>AES-256-GCM</td></tr>
+            <tr><td><code>restauro.customer</code></td><td><code>dob</code></td><td>PII — date of birth for loyalty birthday rewards</td><td>AES-256-GCM</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warning">
+        <strong>Gap ⚠:</strong> SSN data: Restauro stores only what Gusto returns for compliance verification (typically last-4 digits, not full SSN). Full SSN is held exclusively by Gusto under their own compliance controls. Document this scope clearly in the Gusto DPA.
+      </div>
+
+      <h3>Key Management</h3>
+      <ul>
+        <li><strong>KMS provider:</strong> AWS KMS (primary); Cloudflare KMS for R2 objects</li>
+        <li><strong>Key hierarchy:</strong> Master key (AWS KMS CMK) → envelope encryption → data encryption keys (DEKs) stored alongside ciphertext in the <code>encrypted_fields</code> table</li>
+        <li><strong>Key rotation policy:</strong> Annual rotation for all CMKs; immediate rotation on suspected breach; rotation does not require re-encryption of all data (envelope key rotation only)</li>
+        <li><strong>Access control:</strong> KMS key policy grants decrypt only to the FastAPI service IAM role and the DBA role; no cross-account access; CloudTrail audits all KMS calls</li>
+        <li><strong>Backup encryption key:</strong> Stored in AWS Secrets Manager; access granted only to the Celery backup job IAM role</li>
+      </ul>
+
+      <details class="sub">
+        <summary>Backup Encryption &amp; Recovery Details</summary>
+        <div class="sub-body">
+          <ul>
+            <li>Nightly <code>pg_dump</code> at 02:00 UTC; compressed with <code>--format=custom</code></li>
+            <li>Encrypted via <code>gpg --symmetric --cipher-algo AES256</code> before upload to a dedicated R2 bucket (<code>restauro-backups-encrypted</code>)</li>
+            <li>Bucket is <strong>separate</strong> from the application R2 bucket and has no public access</li>
+            <li>Point-in-time recovery (PITR) enabled on AWS RDS — 15-minute RPO</li>
+            <li>Restore procedure tested quarterly; test report stored in the security runbook</li>
+            <li>Retention: 30 daily backups, 12 monthly backups, 7-year archive for financial data (tax compliance)</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 4 — PCI DSS                                            -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s4">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">4</span>
+      <span class="section-title">PCI DSS Compliance (SAQ A / SAQ A-EP)</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Scope Reduction Strategy</h3>
+      <p>Restauro's primary PCI scope reduction approach is <strong>complete outsourcing of card data capture and processing to Stripe</strong>. The Restauro application never handles raw Primary Account Numbers (PAN), CVV, track data, or any other card data covered under PCI DSS.</p>
+
+      <div class="callout">
+        <strong>Cardholder Data Environment (CDE) boundary:</strong> The CDE is entirely within Stripe's infrastructure. Restauro's servers, databases, and application code are <strong>outside the CDE</strong>. This positions Restauro for <strong>SAQ A</strong> compliance (web payments via Stripe.js) and <strong>SAQ A-EP</strong> for e-commerce flows where Restauro controls page delivery.
+      </div>
+
+      <h3>Web Payments (Build 7)</h3>
+      <ul>
+        <li><strong>Stripe.js / Stripe Elements:</strong> Card input fields are iframes hosted by Stripe's domain (<code>js.stripe.com</code>). The cardholder's browser sends card data directly to Stripe's servers — it never touches Restauro's JavaScript code, servers, or network</li>
+        <li>Restauro's backend receives only a <code>payment_intent_id</code> and calls <code>POST /v1/payment_intents/{id}/confirm</code> — no card data in this flow</li>
+        <li>Apple Pay / Google Pay: payment tokens are processed via Payment Request API; Restauro never sees the underlying card number</li>
+        <li>Content Security Policy enforces that only <code>js.stripe.com</code> scripts are permitted to load on payment pages: <code>script-src 'self' https://js.stripe.com</code></li>
+      </ul>
+
+      <h3>In-Person Payments — Stripe Terminal (Build 8)</h3>
+      <ul>
+        <li>Hardware reader: BBPOS WisePOS E — a PCI PTS-certified, P2PE-qualified reader</li>
+        <li>Card data is encrypted at the point of swipe/tap/dip inside the reader's secure element; Restauro's application receives only a tokenized <code>payment_method</code> object</li>
+        <li>Restauro does not store, process, or transmit any cardholder data — Terminal SDK handles the reader communication</li>
+        <li>Reader firmware updates managed by Stripe; Restauro has no firmware access</li>
+      </ul>
+
+      <h3>What Restauro Stores vs. What It Does Not</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data Element</th><th>Stored in Restauro?</th><th>Where / Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Full PAN (card number)</td><td><span class="badge badge-compliant">Never ✓</span></td><td>Stripe retains; Restauro never receives it</td></tr>
+            <tr><td>CVV / CVC / CVV2</td><td><span class="badge badge-compliant">Never ✓</span></td><td>Not transmittable post-authorization; Stripe does not return it</td></tr>
+            <tr><td>Magnetic stripe / chip track data</td><td><span class="badge badge-compliant">Never ✓</span></td><td>Encrypted in P2PE reader; not exposed to Restauro</td></tr>
+            <tr><td>Cardholder name</td><td><span class="badge badge-compliant">Never ✓</span></td><td>Optional on Stripe object; Restauro does not request or store</td></tr>
+            <tr><td>Card last-4 digits</td><td><span class="badge badge-compliant">Stored ✓</span></td><td><code>restauro.order.card_last4</code> — not a PCI-restricted data element; used for receipts</td></tr>
+            <tr><td>Card brand (Visa, Mastercard, etc.)</td><td><span class="badge badge-compliant">Stored ✓</span></td><td><code>restauro.order.card_brand</code> — not a PCI-restricted data element</td></tr>
+            <tr><td>Expiry month / year</td><td><span class="badge badge-compliant">Stored ✓</span></td><td><code>restauro.order.card_exp_*</code> — permitted for legitimate business purposes</td></tr>
+            <tr><td>Stripe <code>payment_method_id</code></td><td><span class="badge badge-compliant">Stored ✓</span></td><td>Opaque token; cannot be reversed to card number; used for refunds</td></tr>
+            <tr><td>Stripe <code>payment_intent_id</code></td><td><span class="badge badge-compliant">Stored ✓</span></td><td>Used for dispute management and reconciliation</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Network Segmentation — PCI CDE Boundary</h3>
+      <p>POS devices operate on an isolated VLAN segment (<code>10.10.20.0/24</code>, separate from the office/management VLAN <code>10.10.10.0/24</code>). The POS VLAN may only communicate with:</p>
+      <ul>
+        <li>The FastAPI service (port 443 via WAF)</li>
+        <li>Stripe Terminal cloud endpoints (<code>*.stripe.com</code> allowlisted at the firewall)</li>
+        <li>No direct internet egress; all traffic proxied through the WAF</li>
+      </ul>
+      <p>The Odoo backend and PostgreSQL database are in a private subnet with no inbound internet access. The FastAPI layer is the only ingress point from the POS VLAN to the data tier.</p>
+
+      <h3>Annual PCI Compliance Activities</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Activity</th><th>Frequency</th><th>Responsible</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>SAQ A completion and submission</td><td>Annual</td><td>Owner + security lead</td><td><span class="badge badge-gap">Gap ⚠ — Schedule for post-Build 8</span></td></tr>
+            <tr><td>ASV external vulnerability scan</td><td>Quarterly</td><td>Approved Scanning Vendor (ASV)</td><td><span class="badge badge-gap">Gap ⚠ — Vendor selection pending</span></td></tr>
+            <tr><td>Penetration test</td><td>Annual (after significant change)</td><td>Qualified Security Assessor (QSA)</td><td><span class="badge badge-gap">Gap ⚠ — Schedule post-Build 13</span></td></tr>
+            <tr><td>Stripe.js version review</td><td>On each Stripe release</td><td>Engineering lead</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Terminal firmware audit</td><td>Annual</td><td>Stripe (managed)</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 5 — API SECURITY                                       -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s5">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">5</span>
+      <span class="section-title">API Security</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Rate Limiting</h3>
+      <p>Rate limiting is implemented via <code>slowapi</code> (FastAPI middleware) backed by Redis counters. Limits are enforced at the Cloudflare WAF edge layer in addition to the application layer.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Caller Type</th><th>Limit</th><th>Window</th><th>Key</th><th>Action on Exceed</th></tr></thead>
+          <tbody>
+            <tr><td>Unauthenticated (public endpoints)</td><td>100 req</td><td>1 minute</td><td>IP address</td><td>HTTP 429; Retry-After header</td></tr>
+            <tr><td>Authenticated (any role)</td><td>500 req</td><td>1 minute</td><td>JWT <code>sub</code> claim</td><td>HTTP 429; Retry-After header</td></tr>
+            <tr><td>WebSocket connections</td><td>10 connections</td><td>Per <code>restaurant_id</code></td><td><code>restaurant_id</code></td><td>Connection refused</td></tr>
+            <tr><td>Webhook endpoints (Stripe, Plaid, etc.)</td><td>200 req</td><td>1 minute</td><td>IP (Stripe/Plaid IP allowlist)</td><td>HTTP 429</td></tr>
+            <tr><td>Claude AI query endpoint</td><td>20 req</td><td>1 minute per restaurant</td><td><code>restaurant_id</code></td><td>HTTP 429 + cost guard</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Input Validation</h3>
+      <ul>
+        <li>All FastAPI endpoint parameters are typed via <strong>Pydantic v2 models</strong>. Invalid input returns HTTP 422 with a structured error response — no stack trace exposed</li>
+        <li>SQL injection is architecturally prevented: all database access goes through Odoo ORM (Python side) or SQLAlchemy ORM (FastAPI side). Raw SQL is forbidden in application code; the only exception is a <strong>read-only analytics replica</strong> where AI-generated SQL is validated against an allowlist before execution (see Section 6)</li>
+        <li>File upload endpoints (invoice PDF, menu images): MIME type validated server-side (not relying on client-provided <code>Content-Type</code>); max file size enforced (20 MB for PDFs, 5 MB for images); files scanned with ClamAV before processing</li>
+        <li>Free-text fields (order notes, review responses, comp reasons) are stored as plain text and HTML-escaped on output — never rendered as raw HTML</li>
+      </ul>
+
+      <h3>Output Encoding &amp; Response Security</h3>
+      <ul>
+        <li>All API responses are JSON — no HTML rendering in the FastAPI layer</li>
+        <li>Error responses return a generic message and a request ID; internal exception details are logged server-side but never returned to the client</li>
+        <li>Response headers include: <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: no-referrer</code>, <code>Permissions-Policy: payment=(), geolocation=()</code></li>
+      </ul>
+
+      <h3>CORS Policy</h3>
+      <p>FastAPI CORS middleware is configured with a strict origin allowlist. No wildcard origins are permitted in production:</p>
+      <ul>
+        <li><code>https://app.restauro.io</code> — PWA production</li>
+        <li><code>https://kds.restauro.io</code> — Kitchen Display System</li>
+        <li><code>https://pos.restauro.io</code> — POS tablet interface</li>
+        <li><code>https://*.restauro.io</code> — subdomain wildcard only for <code>restauro.io</code> — no third-party origins</li>
+      </ul>
+      <p>Credentials (cookies) are only accepted from allowlisted origins. Preflight cache is 2 hours (<code>Access-Control-Max-Age: 7200</code>).</p>
+
+      <h3>Webhook Signature Verification</h3>
+      <p>Every inbound webhook is verified for authenticity before processing. Processing occurs in an idempotent Celery task — if the verification step fails, the task is not enqueued.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Integration</th><th>Verification Method</th><th>Implementation</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Stripe</td><td>HMAC-SHA256 of raw request body + timestamp; <code>Stripe-Signature</code> header</td><td><code>stripe.WebhookSignature.verify_header()</code> — Stripe SDK</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Plaid</td><td>JWT verification; Plaid rotates signing keys — Restauro fetches current public key from Plaid JWKS endpoint</td><td><code>plaid.WebhookVerificationKeyGetRequest</code></td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Gusto</td><td>HMAC-SHA256; <code>X-Gusto-Signature</code> header</td><td>Custom HMAC validator using shared secret from Secrets Manager</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Twilio (SMS inbound)</td><td>HMAC-SHA1; <code>X-Twilio-Signature</code> header + request URL</td><td><code>twilio.request_validator.RequestValidator</code></td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>SendGrid (inbound parse)</td><td>Signed event webhook; ECDSA signature on payload</td><td>SendGrid Event Webhook Security — public key from SendGrid dashboard</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>OpenTable / Resy</td><td>API key in <code>Authorization</code> header verified against stored value</td><td>Constant-time comparison to prevent timing attacks</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warning">
+        <strong>Replay attack protection:</strong> Stripe and Twilio include timestamps in their signature payload. Restauro rejects webhooks with a timestamp more than 5 minutes old (<code>tolerance=300</code>). This prevents replay attacks.
+      </div>
+
+      <h3>Internal Celery Endpoints</h3>
+      <p>Background tasks triggered via Celery are not accessible via the public API. Internal management endpoints (e.g., triggering a payroll job manually) require an <strong>internal API key</strong> (not a JWT) passed via the <code>X-Internal-Key</code> header. The internal key is a 256-bit random value stored in Secrets Manager and rotated monthly. Internal endpoints are bound to <code>127.0.0.1</code> or the internal network interface — not exposed at the edge.</p>
+
+      <h3>Read-Only Analytics Replica</h3>
+      <p>"Ask Restauro" (Build 13 AI natural language query) executes against a PostgreSQL read replica. The replica database user has <code>SELECT</code> only on a defined set of analytics views — no <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, or DDL is possible. The views exclude columns containing sensitive PII (SSN reference, bank tokens, TOTP secrets). AI-generated SQL is additionally validated against an allowlist of permitted view names before execution (see Section 6).</p>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 6 — AI / CLAUDE API SECURITY                          -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s6">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">6</span>
+      <span class="section-title">AI / Claude API Security</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Prompt Injection Mitigations</h3>
+      <p>Restauro uses Claude for multiple features: invoice data extraction, review sentiment analysis, NPS response drafting, AI review response generation, and natural language analytics queries. Each use case implements prompt injection controls appropriate to its risk level.</p>
+      <ul>
+        <li><strong>User-supplied content isolation:</strong> Any text sourced from user input, customer reviews, or external data (e.g., a vendor invoice) is placed inside quoted XML tags (<code>&lt;user_content&gt;...&lt;/user_content&gt;</code>) and positioned as data, never as instruction. The instruction prompt is always in the system role and never concatenated with user input</li>
+        <li><strong>Structured output enforcement:</strong> All Claude responses are requested in a specific JSON schema (<code>response_format</code> parameter). The response is parsed with <code>json.loads()</code> — if parsing fails, the task fails cleanly with a structured error, not a fallback execution of the raw string</li>
+        <li><strong>No code execution:</strong> Claude-generated content is never passed to <code>eval()</code>, <code>exec()</code>, <code>subprocess</code>, or any shell. SQL generated for analytics queries is validated before execution (see below)</li>
+        <li><strong>Review response drafting:</strong> Claude drafts responses to customer reviews; draft text goes into a UI field for Manager review and manual approval before being posted to Google/Yelp. No automatic publication</li>
+      </ul>
+
+      <h3>Data Minimization in Prompts</h3>
+      <p>Restauro's Claude integration policy prohibits sending raw PII in prompts. This is enforced by code review and by a prompt pre-processor that substitutes PII with opaque identifiers before API calls:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Use Case</th><th>Data Sent to Claude</th><th>Data NOT Sent to Claude</th></tr></thead>
+          <tbody>
+            <tr><td>Invoice extraction</td><td>Raw invoice PDF text / OCR output</td><td>Plaid tokens, bank account details, staff PII</td></tr>
+            <tr><td>Review sentiment analysis</td><td>Review body text, star rating, source</td><td>Customer name, phone, email, loyalty balance</td></tr>
+            <tr><td>NPS survey analysis</td><td>Survey score, comment text</td><td>Customer phone, email, DOB; <code>customer_id</code> used as opaque reference</td></tr>
+            <tr><td>Analytics (Ask Restauro)</td><td>Natural language question, schema description of analytics views</td><td>No row-level data in the prompt; Claude generates SQL that is then executed against the DB</td></tr>
+            <tr><td>Review response drafting</td><td>Review body, restaurant tone configuration, cuisine type</td><td>Customer contact details, internal financial data</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>AI-Generated SQL Validation</h3>
+      <p>For the "Ask Restauro" natural language query feature, Claude generates SQL that is validated through a multi-layer pipeline before execution:</p>
+      <ol>
+        <li><strong>Parse:</strong> SQL is parsed with <code>sqlglot</code> into an AST</li>
+        <li><strong>Statement type check:</strong> Only <code>SELECT</code> statements are permitted; any DDL (<code>CREATE</code>, <code>DROP</code>, <code>ALTER</code>) or DML (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) causes immediate rejection</li>
+        <li><strong>Table allowlist:</strong> Every referenced table or view must be in the <code>ANALYTICS_VIEW_ALLOWLIST</code>. Queries referencing <code>auth</code> tables, <code>encrypted_fields</code>, <code>restauro.bank_account</code>, or any system catalog are rejected</li>
+        <li><strong>Row-level scope injection:</strong> <code>WHERE tenant_id = '{jwt.tenant_id}' AND restaurant_id = '{jwt.restaurant_id}'</code> is injected into the query's WHERE clause programmatically — not via string concatenation but via AST manipulation using <code>sqlglot.exp.Where</code></li>
+        <li><strong>Execution:</strong> Validated query executes against the read-only replica under a DB user with <code>SELECT</code> only on analytics views</li>
+      </ol>
+      <div class="callout danger">
+        <strong>Security invariant:</strong> A malicious prompt that tricks Claude into generating <code>DROP TABLE restauro.customer</code> will be caught at step 2 (DDL rejection) before any database connection is made. A prompt that references <code>SELECT * FROM auth.users</code> is caught at step 3 (table allowlist).
+      </div>
+
+      <h3>Cost Controls &amp; Budget Caps</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Control</th><th>Mechanism</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Per-restaurant monthly budget cap</td><td>Redis counter tracking cumulative Claude API cost by <code>restaurant_id</code>; reset on 1st of month</td><td>Alert at 80% of cap; hard refusal (HTTP 402) at 100%</td></tr>
+            <tr><td>Per-request token limit</td><td><code>max_tokens</code> enforced in every API call; prompt + completion cannot exceed 8,000 tokens for analytics, 4,000 for reviews</td><td>Request fails cleanly if limit would be exceeded</td></tr>
+            <tr><td>Prompt caching</td><td>Anthropic prompt caching enabled on all system prompts; cache-hit reduces cost by ~90%</td><td>Cache hit logged; cost tracked at actual (cached) rate</td></tr>
+            <tr><td>Batch processing</td><td>Review sentiment analysis runs in Celery batch (not real-time per review)</td><td>Reduces API call overhead; 2-hour polling window acceptable for reviews</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Claude API Call Logging</h3>
+      <p>Every Claude API call is logged to <code>restauro.agent_run</code> with the following — no full prompt text is stored (privacy + cost):</p>
+      <ul>
+        <li><code>prompt_hash</code> — SHA-256 of the full prompt (for deduplication and audit, without storing PII)</li>
+        <li><code>feature</code> — which feature triggered the call (e.g., <code>invoice_extraction</code>, <code>review_sentiment</code>)</li>
+        <li><code>input_tokens</code>, <code>output_tokens</code>, <code>cache_read_tokens</code></li>
+        <li><code>estimated_cost_usd</code> — computed from Anthropic pricing at time of call</li>
+        <li><code>cache_hit</code> — boolean; determines actual cost multiplier</li>
+        <li><code>model_version</code> — exact model ID used</li>
+        <li><code>restaurant_id</code>, <code>tenant_id</code> — for cost attribution and quota enforcement</li>
+        <li><code>latency_ms</code>, <code>status</code> — for performance monitoring</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 7 — PII / GDPR / CCPA                                 -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s7">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">7</span>
+      <span class="section-title">Customer &amp; Staff PII — Privacy (GDPR / CCPA)</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Data Classification by Category</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data Category</th><th>Data Elements</th><th>Legal Basis</th><th>Retention</th><th>Third-Party Disclosure</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Customer PII</strong></td>
+              <td>Name, phone, email, DOB, dining preferences, dietary restrictions, visit history, spend, loyalty points</td>
+              <td>Consent (opt-in at POS); legitimate interest for loyalty program</td>
+              <td>3 years after last visit (configurable per tenant); DOB encrypted indefinitely while account active</td>
+              <td>Twilio (SMS), SendGrid (email) — DPA required</td>
+            </tr>
+            <tr>
+              <td><strong>Staff PII</strong></td>
+              <td>Full name, contact info, work authorization, SSN reference (last-4 via Gusto), bank routing details (Plaid), clock-in/out records, pay stubs</td>
+              <td>Employment contract (GDPR Art. 6(1)(b)); legal obligation for payroll tax</td>
+              <td>7 years (tax compliance); clock records 3 years (labor law); terminated staff PII pseudonymized after 7 years</td>
+              <td>Gusto (payroll), Plaid (banking) — DPA required</td>
+            </tr>
+            <tr>
+              <td><strong>Vendor / Supplier Data</strong></td>
+              <td>Company name, contact name, email, phone, bank account details (ACH), invoice records</td>
+              <td>Contract performance; legitimate interest for payments</td>
+              <td>7 years (financial records for tax)</td>
+              <td>Plaid (ACH), Modern Treasury — DPA required</td>
+            </tr>
+            <tr>
+              <td><strong>Payment Card Data</strong></td>
+              <td>Last-4, brand, expiry month/year, Stripe payment_method_id (no PAN)</td>
+              <td>Contract performance; PCI SAQ A scope</td>
+              <td>7 years (financial records)</td>
+              <td>Stripe — DPA + PCI agreement required</td>
+            </tr>
+            <tr>
+              <td><strong>NPS / Review Data</strong></td>
+              <td>Survey score, free-text comment, posted review text (public), sentiment tags</td>
+              <td>Consent (survey opt-in); legitimate interest (reviews are public)</td>
+              <td>NPS data: 2 years; review data: 3 years</td>
+              <td>Google (reviews), Yelp (reviews) — platform TOS governs</td>
+            </tr>
+            <tr>
+              <td><strong>Business Financial Data</strong></td>
+              <td>P&amp;L, shift totals, tax remittances, payroll runs, bank balance snapshots</td>
+              <td>Legal obligation (tax); contract performance</td>
+              <td>7 years (tax compliance)</td>
+              <td>Avalara / TaxJar (tax calculation); accountant via CSV export</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Right to Access (CCPA / GDPR Art. 15)</h3>
+      <p>Customers may request a full export of their personal data held by Restauro. The export endpoint is available to the customer directly (via a secure link sent to their registered email) or can be triggered by an Owner on behalf of the customer.</p>
+      <ul>
+        <li><strong>Endpoint:</strong> <code>GET /api/customers/{id}/export</code></li>
+        <li><strong>Format:</strong> NDJSON (newline-delimited JSON) — one record per data entity</li>
+        <li><strong>Contents:</strong> Customer profile, visit history, order items, loyalty transactions, NPS responses, review interactions, consent records</li>
+        <li><strong>Authorization:</strong> Owner JWT required OR a time-limited signed export URL (1-hour TTL) sent to the customer's registered email; URL is single-use</li>
+        <li><strong>Response time:</strong> Delivered within 45 days (CCPA requirement); target is &lt;24 hours for automated export</li>
+      </ul>
+
+      <h3>Right to Deletion / Pseudonymization (CCPA / GDPR Art. 17)</h3>
+      <p>Hard deletion of customer records is not architecturally possible where those records are linked to financial transactions (invoices, orders, tax records) — CCPA provides an exception for data required for legal compliance. Instead, Restauro implements <strong>pseudonymization</strong>:</p>
+      <ul>
+        <li><strong>Endpoint:</strong> <code>DELETE /api/customers/{id}</code></li>
+        <li><strong>Action:</strong> PII fields (name, phone, email, DOB, dietary preferences) are replaced with <code>SHA-256(phone + email + tenant_id)</code> — a deterministic but irreversible hash</li>
+        <li><strong>Preserved:</strong> Order records, financial totals, loyalty point balances (all de-identified) are retained for financial compliance</li>
+        <li><strong>Consent records:</strong> The deletion event itself is logged as a consent record with timestamp and actor — this record is not pseudonymized (legal requirement to prove compliance)</li>
+        <li><strong>Third-party notification:</strong> Twilio opt-out is submitted; SendGrid unsubscribe is processed; Stripe customer object deletion requested</li>
+      </ul>
+      <div class="callout warning">
+        <strong>Gap ⚠:</strong> Staff PII deletion is more complex — tax and payroll records must be retained for 7 years. Staff termination triggers immediate removal of POS PIN access and JWT revocation, but full pseudonymization of staff records is deferred until the 7-year retention period expires. This should be disclosed in the employee privacy notice.
+      </div>
+
+      <h3>Consent Management</h3>
+      <ul>
+        <li>SMS marketing consent: explicit opt-in only at POS checkout; stored as <code>restauro.customer.sms_consent</code> with timestamp and collection method</li>
+        <li>Email marketing consent: separate from transactional email (receipts); explicit opt-in required</li>
+        <li>Consent withdrawal: <code>POST /api/customers/{id}/opt-out</code>; automatically unsubscribes from Twilio and SendGrid; takes effect within 24 hours</li>
+        <li>A2P 10DLC registration for Twilio: required for US SMS marketing; must be completed before Build 12 goes live (start 4 weeks early as noted in build docs)</li>
+      </ul>
+
+      <h3>Data Processing Agreements (DPAs)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Processor</th><th>Data Shared</th><th>DPA Required</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Stripe</td><td>Payment card data (tokenized), transaction metadata</td><td>Yes — Stripe Data Processing Agreement</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Plaid</td><td>Bank account tokens, balance data, ACH details</td><td>Yes — Plaid Developer Agreement + DPA</td><td><span class="badge badge-gap">Gap ⚠ — Execute before Build 11</span></td></tr>
+            <tr><td>Gusto</td><td>Staff name, SSN reference, bank details, pay rates</td><td>Yes — Gusto Partner DPA</td><td><span class="badge badge-gap">Gap ⚠ — Execute during Build 10 prep</span></td></tr>
+            <tr><td>Twilio</td><td>Customer phone numbers, SMS content</td><td>Yes — Twilio Data Protection Addendum</td><td><span class="badge badge-gap">Gap ⚠ — Execute before Build 12</span></td></tr>
+            <tr><td>SendGrid</td><td>Customer email, receipt content</td><td>Yes — Twilio/SendGrid DPA</td><td><span class="badge badge-gap">Gap ⚠ — Execute before Build 9</span></td></tr>
+            <tr><td>Avalara / TaxJar</td><td>Transaction amounts, item categories, restaurant address</td><td>Yes — Avalara/TaxJar DPA</td><td><span class="badge badge-gap">Gap ⚠ — Execute before Build 11</span></td></tr>
+            <tr><td>Anthropic (Claude)</td><td>Invoice text, review text (no raw PII per policy)</td><td>Yes — Anthropic usage policy; DPA for commercial use</td><td><span class="badge badge-gap">Gap ⚠ — Execute before Build 13</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Cross-Border Data Transfers</h3>
+      <p>All Restauro production data is stored in <strong>US-East AWS regions</strong>. No personal data is transferred to, or stored in, the EU/EEA at this time.</p>
+      <div class="callout warning">
+        <strong>Gap ⚠ — EU Expansion:</strong> If Restauro onboards EU-based restaurant tenants or EU residents become customers, <strong>Standard Contractual Clauses (SCCs)</strong> or an equivalent transfer mechanism will be required under GDPR Chapter V before any EU personal data is processed in US infrastructure. This must be addressed before EU go-to-market. A Transfer Impact Assessment (TIA) should be conducted at that time.
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 8 — INFRASTRUCTURE & DEPLOYMENT                       -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s8">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">8</span>
+      <span class="section-title">Infrastructure &amp; Deployment Security</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Secrets Management</h3>
+      <ul>
+        <li><strong>Zero secrets in code:</strong> No API keys, database passwords, or tokens are committed to the Git repository. Pre-commit hook (<code>detect-secrets</code>) blocks commits containing high-entropy strings matching known secret patterns</li>
+        <li><strong>Production secrets:</strong> All production secrets stored in AWS Secrets Manager with per-secret IAM policies. Accessed by services at startup via the AWS SDK — never via environment variables passed in Docker Compose files</li>
+        <li><strong>Development secrets:</strong> Doppler (or a local <code>.env</code> file that is in <code>.gitignore</code> and not committed). Development secrets are distinct from production secrets — no shared credentials across environments</li>
+        <li><strong>Secret rotation:</strong> External API keys rotated quarterly or on personnel change; database passwords rotated annually; immediate rotation on any suspected compromise</li>
+        <li><strong>CI/CD secrets:</strong> Stored in GitHub Actions Secrets; referenced as <code>${{ secrets.SECRET_NAME }}</code> — never echoed in logs; masked in GitHub Actions output</li>
+      </ul>
+
+      <h3>Container Security</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Control</th><th>Implementation</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Non-root user</td><td>Dockerfile: <code>USER appuser</code> (UID 1000, no sudo); base image uses <code>python:3.11-slim</code></td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Read-only root filesystem</td><td><code>--read-only</code> Docker flag; writable tmpfs mounts for <code>/tmp</code> and <code>/var/run</code> only</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>No privileged containers</td><td><code>privileged: false</code> in Docker Compose; no <code>CAP_SYS_ADMIN</code> or dangerous capabilities</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Minimal base images</td><td><code>python:3.11-slim</code> (Python), <code>node:20-alpine</code> (React build) — no full OS images in production</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Image scanning</td><td>Docker Scout or Trivy on every image build in CI; critical CVEs block deployment</td><td><span class="badge badge-gap">Gap ⚠ — Integrate in Build 1 CI pipeline</span></td></tr>
+            <tr><td>Immutable image tags</td><td>Images tagged with Git SHA (not <code>:latest</code>); production deployment uses digest-pinned references</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>CI/CD Pipeline Security</h3>
+      <p>GitHub Actions is the CI/CD platform. All workflows follow least-privilege principles:</p>
+      <ul>
+        <li>Workflows run with minimum required GitHub token permissions (<code>permissions: contents: read</code> unless write is needed for deployments)</li>
+        <li>Third-party Actions pinned to exact commit SHAs — not floating version tags (prevents supply chain attacks)</li>
+        <li>No plaintext secrets in workflow YAML; all secrets referenced via <code>${{ secrets.* }}</code></li>
+        <li>Pull request workflows cannot access production secrets — secrets scoped to <code>main</code> branch deployments only</li>
+        <li>Deployment requires passing all test gates: lint + type check + pytest + Vitest + SAST + dependency audit</li>
+      </ul>
+
+      <h3>Static Analysis &amp; Dependency Scanning</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tool</th><th>Language</th><th>What It Checks</th><th>Runs On</th></tr></thead>
+          <tbody>
+            <tr><td>Bandit</td><td>Python</td><td>Common Python security issues (SQL injection, subprocess, hardcoded passwords, pickle)</td><td>Every PR</td></tr>
+            <tr><td>ESLint (security plugin)</td><td>JavaScript / TypeScript</td><td>XSS-prone patterns, <code>eval()</code>, unsafe regex</td><td>Every PR</td></tr>
+            <tr><td>Ruff</td><td>Python</td><td>Code quality + security-adjacent lint rules</td><td>Every PR</td></tr>
+            <tr><td>pip-audit</td><td>Python</td><td>Known CVEs in Python dependencies (PyPI advisory DB)</td><td>Every PR + weekly scheduled scan</td></tr>
+            <tr><td>pnpm audit</td><td>JavaScript</td><td>Known CVEs in npm/pnpm dependencies</td><td>Every PR + weekly scheduled scan</td></tr>
+            <tr><td>Dependabot</td><td>All</td><td>Automated PRs for dependency version updates</td><td>Weekly</td></tr>
+            <tr><td>detect-secrets</td><td>All</td><td>High-entropy strings, API key patterns in code</td><td>Pre-commit hook + PR check</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Web Application Firewall &amp; DDoS Protection</h3>
+      <ul>
+        <li><strong>Cloudflare WAF:</strong> All production traffic passes through Cloudflare WAF in front of the origin. OWASP Core Rule Set enabled; custom rules for Restauro-specific patterns</li>
+        <li><strong>DDoS protection:</strong> Cloudflare DDoS mitigation at Layer 3/4/7; automatic mitigation for volumetric attacks; rate limiting as a secondary layer at the application</li>
+        <li><strong>Bot management:</strong> Cloudflare Bot Management enabled; challenge (Turnstile) on high-risk paths (login, webhook endpoints from unknown IPs)</li>
+        <li><strong>IP allowlisting:</strong> Stripe, Plaid, and Gusto webhook source IPs allowlisted at Cloudflare; other IPs receive signature-based verification only</li>
+        <li><strong>Origin IP protection:</strong> Cloudflare Argo / spectrum used; origin IP is not disclosed in any DNS record or error message</li>
+      </ul>
+
+      <h3>Backup &amp; Recovery</h3>
+      <ul>
+        <li>Nightly automated <code>pg_dump</code> at 02:00 UTC; encrypted before upload to R2 (see Section 3)</li>
+        <li>AWS RDS point-in-time recovery (PITR) enabled — 15-minute RPO</li>
+        <li>Restore procedure tested quarterly; test includes: restore to staging → run smoke tests → confirm data integrity → document results in runbook</li>
+        <li>R2 file storage: versioning enabled; 30-day soft-delete retention before permanent removal</li>
+        <li>Recovery time objective (RTO): 4 hours for full service restoration from backup; 15 minutes for failover to read replica</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 9 — INCIDENT RESPONSE                                  -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s9">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">9</span>
+      <span class="section-title">Incident Response</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+
+      <h3>Severity Classification</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Severity</th><th>Definition</th><th>Examples</th><th>Acknowledge SLA</th><th>Contain / Resolve SLA</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="sev sev-p0">P0 — Critical</span></td>
+              <td>Confirmed data breach, active payment fraud, cryptographic key compromise, ransomware, or service completely down</td>
+              <td>Database exfiltration detected; Stripe fraud alert for multiple transactions; PAN data found in logs</td>
+              <td>&lt; 1 hour</td>
+              <td>Contain within 4 hours; resolve within 24 hours</td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-p1">P1 — High</span></td>
+              <td>Authentication bypass, privilege escalation, partial service outage affecting multiple tenants, active exploitation of known vulnerability</td>
+              <td>JWT signing key leaked; admin panel accessible without auth; API returning data from wrong tenant</td>
+              <td>&lt; 4 hours</td>
+              <td>Contain within 24 hours; resolve within 72 hours</td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-p2">P2 — Medium</span></td>
+              <td>Performance degradation, non-critical security misconfiguration, third-party integration failure affecting one tenant</td>
+              <td>Stripe webhook processing delayed; rate limiting not applying correctly; Cloudflare WAF false positive blocking legitimate traffic</td>
+              <td>&lt; 8 hours</td>
+              <td>Resolve within 72 hours</td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-p3">P3 — Low</span></td>
+              <td>Minor security issue with no current exploitation path; single-tenant bug; informational vulnerability</td>
+              <td>Missing security header on one endpoint; verbose error message in non-sensitive context; stale dependency with low-severity CVE</td>
+              <td>&lt; 48 hours</td>
+              <td>Resolve in next sprint</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>P0 Breach Response Procedure</h3>
+      <ol>
+        <li><strong>Detect:</strong> Alert received via monitoring (Sentry, Cloudflare, AWS GuardDuty, or user report)</li>
+        <li><strong>Acknowledge:</strong> On-call engineer acknowledges within 1 hour; Owner and security lead notified immediately</li>
+        <li><strong>Isolate:</strong> Affected tenant(s) put into read-only mode or access suspended; compromised credentials rotated; affected services restarted from clean image if necessary</li>
+        <li><strong>Contain:</strong> Root cause identified; exploit path closed (deploy hotfix or WAF rule); evidence preserved (do not delete logs)</li>
+        <li><strong>Notify:</strong> See breach notification timelines below</li>
+        <li><strong>Remediate:</strong> Full fix deployed; penetration test of affected area</li>
+        <li><strong>Post-mortem:</strong> Within 5 business days; blameless; published to internal security runbook</li>
+      </ol>
+
+      <h3>Breach Notification Timelines</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Obligation</th><th>Trigger</th><th>Deadline</th><th>Method</th></tr></thead>
+          <tbody>
+            <tr><td>CCPA — California resident notification</td><td>Confirmed breach of CA resident PII (phone, email, DOB, etc.)</td><td>72 hours from confirmation</td><td>Email to affected individuals; California AG notification if &gt;500 CA residents affected</td></tr>
+            <tr><td>Stripe notification</td><td>Any suspected compromise of Stripe integration credentials or payment flow</td><td>Within 24 hours of discovery</td><td>Email to Stripe security team; Stripe Partner breach notification process</td></tr>
+            <tr><td>Plaid notification</td><td>Any suspected compromise of Plaid access tokens or bank data</td><td>Within 72 hours</td><td>Plaid support + security disclosure channel</td></tr>
+            <tr><td>Gusto notification</td><td>Any suspected compromise of payroll data or staff SSN references</td><td>Within 72 hours</td><td>Gusto partner breach notification form</td></tr>
+            <tr><td>Tenant notification (restaurant operators)</td><td>Any breach affecting that tenant's data</td><td>Within 48 hours of confirmation</td><td>In-app notification + email to Owner role(s)</td></tr>
+            <tr><td>GDPR (if EU tenants onboarded)</td><td>Personal data breach affecting EU residents</td><td>72 hours to supervisory authority; without undue delay to data subjects</td><td>Local Data Protection Authority; email to affected individuals</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>On-Call &amp; Runbooks</h3>
+      <ul>
+        <li><strong>On-call rotation:</strong> Defined during Build 9; minimum 2-person on-call coverage; PagerDuty (or equivalent) for alerting with escalation policy</li>
+        <li><strong>Runbook location:</strong> Admin runbook (Build 13 deliverable) — internal wiki at <code>https://runbook.restauro.internal</code>; sections for each P0/P1 scenario</li>
+        <li><strong>Tabletop exercise:</strong> Annual simulated breach exercise; at minimum one P0 and one P1 scenario tested</li>
+        <li><strong>Contact card:</strong> Security lead, CTO, legal counsel, and key third-party security contacts (Stripe, Plaid) pre-populated in the runbook for fast response</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <!-- SECTION 10 — SECURITY BY BUILD                                 -->
+  <!-- ─────────────────────────────────────────────────────────────── -->
+  <div class="section" id="s10">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-num">10</span>
+      <span class="section-title">Security Acceptance Criteria by Build</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+      <p>Each build introduces new attack surface. This table maps every build to its security obligations — new attack surface introduced, required controls, and the acceptance criterion that must pass before the build is considered complete.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Build</th>
+              <th>New Attack Surface</th>
+              <th>Required Security Control</th>
+              <th>Acceptance Criterion</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Build 1</strong><br>Core Foundation</td>
+              <td>Odoo admin panel; Docker services on local ports; Redis without auth; CI pipeline with secrets; initial DB with demo data</td>
+              <td>RBAC groups enforced in Odoo IR rules; Redis auth enabled; Docker services not bound to 0.0.0.0 in dev; no demo data in CI; detect-secrets pre-commit hook; pytest coverage &gt;60%</td>
+              <td>Chef cannot delete a supplier (403); Staff cannot view Owner dashboard; Redis requires AUTH; CI fails if a secret pattern is committed; Odoo admin not reachable from outside Docker network</td>
+            </tr>
+            <tr>
+              <td><strong>Build 2</strong><br>Menu Alive</td>
+              <td>FastAPI layer first exposed; JWT auth introduced; product catalog API; AI menu generation (Claude API key in env)</td>
+              <td>JWT validation on all endpoints; CORS origin whitelist configured; Anthropic API key in Secrets Manager (not .env committed); Pydantic input validation on all models; rate limiting scaffold in place</td>
+              <td>Unauthenticated request to <code>/api/menu</code> returns 401; CORS rejects origin <code>http://evil.com</code>; Bandit passes with zero high-severity findings; pnpm audit passes</td>
+            </tr>
+            <tr>
+              <td><strong>Build 3</strong><br>Smart Procurement</td>
+              <td>AI-generated purchase order suggestions; supplier data in DB; Celery worker processes AI agent output</td>
+              <td>Agent run output validated before any PO is created (human-in-the-loop — no auto-create from AI); <code>restauro.agent_run</code> logs all AI calls; Chef cannot approve POs; Celery internal API key required</td>
+              <td>AI-suggested PO requires Manager/Owner approval before <code>account.move</code> is created; direct POST to Celery management endpoint from external IP returns 403; agent_run record exists for every Claude call with cost logged</td>
+            </tr>
+            <tr>
+              <td><strong>Build 4</strong><br>Recipe Intelligence</td>
+              <td>BOM cost data; recipe suggestions from Claude; menu item ingredient linkages</td>
+              <td>Claude BOM suggestions are advisory only — no automatic BOM mutation; ingredient cost data access restricted to Owner/Manager/Chef; data minimization: no customer PII sent to Claude in this feature</td>
+              <td>Staff role cannot read BOM cost fields (403); Claude prompt for recipe suggestion contains no customer data; BOM change requires Chef+ role to save</td>
+            </tr>
+            <tr>
+              <td><strong>Build 5</strong><br>Live Inventory</td>
+              <td>Real-time inventory levels; low-stock alerts; Celery inventory reconciliation jobs</td>
+              <td>Inventory write endpoints restricted to Chef+; inventory alert webhook (internal) requires internal API key; stock adjustment logged to audit_log with reason; row-level tenant/restaurant scope on all inventory queries</td>
+              <td>Staff cannot POST to <code>/api/inventory/adjust</code>; audit_log entry exists for every manual stock adjustment; cross-tenant inventory query returns 403</td>
+            </tr>
+            <tr>
+              <td><strong>Build 6</strong><br>Take the Order</td>
+              <td>WebSocket channel (real-time POS); POS order entry by Staff; void flow; Manager PIN system; shift management; first audit_log usage</td>
+              <td>WebSocket connections require JWT auth on handshake; Redis pub/sub channels scoped to restaurant_id; void requires Manager PIN verified server-side; audit_log append-only (no UPDATE/DELETE grant); WebSocket auto-reconnect does not re-use expired JWT</td>
+              <td>Unauthenticated WebSocket connect returns 401; void without PIN returns 403; audit_log record exists for every void with actor, reason, before/after; expired JWT is rejected on reconnect (not silently re-used)</td>
+            </tr>
+            <tr>
+              <td><strong>Build 7</strong><br>Full Payments</td>
+              <td>Stripe.js payment flow; Stripe webhook endpoint; Payment Intent creation; comp/discount flows with audit trail; PDF report generation</td>
+              <td>Stripe webhook HMAC-SHA256 verification; no PAN logged anywhere (grep CI check for card number patterns); comp above threshold requires Manager PIN server-side; PDF generation uses server-side library (no user-supplied HTML rendered); Stripe.js CSP header enforced</td>
+              <td>Stripe webhook without valid signature returns 403; grep of application logs for 16-digit numeric sequences returns zero hits on a test transaction set; comp of $25 without Manager PIN returns 403; CSP header present and correct on payment pages</td>
+            </tr>
+            <tr>
+              <td><strong>Build 8</strong><br>KDS + Mobile POS</td>
+              <td>React Native app (new attack surface); Stripe Terminal P2PE reader; offline SQLite cache; push notifications</td>
+              <td>React Native app does not store JWT in AsyncStorage without encryption (use expo-secure-store); SQLite offline cache contains no PAN; push notification tokens stored per-device with revocation on logout; Terminal reader firmware version logged; SSL pinning in React Native for API calls</td>
+              <td>Uninstall + reinstall of React Native app invalidates previous session; SQLite cache inspection (via adb) shows no card numbers; push notification to a logged-out device does not reveal PII; SSL pin mismatch causes app to reject connection</td>
+            </tr>
+            <tr>
+              <td><strong>Build 9</strong><br>Financial Dashboard</td>
+              <td>Odoo Accounting module; P&amp;L data; financial obligation records; SendGrid email receipts; on-call rotation introduced</td>
+              <td>Financial report endpoints restricted to Owner (full) / Manager (read-only); SendGrid DPA executed; SendGrid webhook signature verification; on-call rotation and PagerDuty configured; financial data excluded from AI analytics views at this stage</td>
+              <td>Manager cannot POST to <code>/api/finance/obligations</code> (create); SendGrid inbound webhook without ECDSA signature returns 403; on-call engineer receives test alert within 5 minutes; financial fields not present in analytics read-replica views</td>
+            </tr>
+            <tr>
+              <td><strong>Build 10</strong><br>Invoice + Payroll</td>
+              <td>Invoice PDF ingest (malicious PDF attack surface); Gusto API (staff PII + payroll); staff SSN reference stored; timesheet approval workflow; Textract fallback</td>
+              <td>Invoice PDFs scanned with ClamAV before processing; Claude invoice extraction prompt uses data isolation (no staff PII in prompt); SSN reference encrypted at column level (AES-256-GCM); Gusto API key in Secrets Manager; high-value invoice (&gt;$500) requires Owner JWT; Gusto webhook HMAC verified; timesheet edits after approval return 403 without override</td>
+              <td>ClamAV detects EICAR test file in uploaded PDF; SSN field in DB is ciphertext (not plaintext); invoice approval by Manager for $600 invoice returns 403; Gusto webhook without valid HMAC returns 403; approved timesheet edit attempt returns 403</td>
+            </tr>
+            <tr>
+              <td><strong>Build 11</strong><br>Vendor Payments + Tax</td>
+              <td>Plaid bank account linking; ACH payment execution (Modern Treasury); Plaid access token stored; Avalara/TaxJar API; tax rate caching</td>
+              <td>Plaid access token encrypted at column level; Plaid webhook JWT verification (rotating signing key); ACH payment scheduling restricted to Owner/Manager; tax rate cache keyed per (jurisdiction + category) — not per customer; Modern Treasury webhook verified; payment_provider enum allows switching without code change; NSF handling does not auto-retry</td>
+              <td>Plaid access token in DB is ciphertext; Plaid webhook without valid JWT signature returns 403; Staff role cannot POST to <code>/api/payments/schedule</code>; ACH NSF simulation triggers alert and does not auto-retry; tax rate API call not made for same jurisdiction within 24h (cache verified via logs)</td>
+            </tr>
+            <tr>
+              <td><strong>Build 12</strong><br>Know Your Customers</td>
+              <td>Customer PII collection (phone, email, DOB); Twilio SMS; loyalty program; NPS survey; reservation sync (OpenTable/Resy); customer data export + deletion endpoints</td>
+              <td>A2P 10DLC registration complete before first SMS sent; Twilio X-Twilio-Signature verification; customer DOB encrypted at column level; right-to-access export endpoint requires signed URL (not open); pseudonymization on deletion (not hard delete of linked financial records); Twilio DPA executed; OpenTable/Resy webhook API key verified with constant-time comparison; no customer PII in Claude sentiment prompts</td>
+              <td>SMS sent without A2P 10DLC registration triggers build blocker; Twilio webhook without valid signature returns 403; <code>GET /api/customers/{id}/export</code> without signed URL returns 401; <code>DELETE /api/customers/{id}</code> pseudonymizes name/phone/email but preserves order totals; DOB field in DB is ciphertext; customer data not present in Claude API call logs</td>
+            </tr>
+            <tr>
+              <td><strong>Build 13</strong><br>AI Brain</td>
+              <td>Natural language SQL generation (prompt injection + SQL injection risk); AI digest with cross-feature data; analytics read replica first used for AI queries; anomaly detection alerts</td>
+              <td>AI-generated SQL validated through 5-step pipeline (parse → statement type → table allowlist → scope injection → read-replica execution); analytics views exclude encrypted columns and PII; per-restaurant Claude budget cap enforced; every Claude call logged with prompt hash; anomaly alert does not include PII in notification body; admin runbook completed and published; SAQ A completion scheduled</td>
+              <td>SQL injection attempt via natural language query ("drop all tables") is caught at statement-type check (step 2) and returns 400; cross-tenant query attempt returns 400 after scope injection check; budget cap at 100% returns 402 for new queries; anomaly alert email body contains no customer name or phone; analytics replica DB user cannot execute <code>INSERT INTO restauro.customer VALUES ...</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Security Controls Summary Dashboard</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Control Domain</th><th>Controls Implemented</th><th>Known Gaps</th><th>Overall Status</th></tr></thead>
+          <tbody>
+            <tr><td>Authentication &amp; Sessions</td><td>JWT dual-token, bcrypt, MFA for Owner, brute-force lockout, session revocation</td><td>Odoo session revocation on JWT expiry must be verified</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Authorization (RBAC)</td><td>4-role model, permission matrix, row-level scope, Manager PIN, audit log</td><td>None critical</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>Data Encryption</td><td>TLS 1.3, TDE, column-level AES-256-GCM for sensitive fields, backup encryption, KMS key management</td><td>Column-level encryption scope must be reviewed on each new sensitive field</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>PCI DSS</td><td>Stripe.js/Terminal scope reduction, no PAN stored, network segmentation</td><td>SAQ A not yet completed; ASV scan vendor not selected; pen test not yet scheduled</td><td><span class="badge badge-gap">Partial ⚠</span></td></tr>
+            <tr><td>API Security</td><td>Rate limiting, Pydantic validation, CORS whitelist, webhook HMAC verification, internal API key</td><td>None critical</td><td><span class="badge badge-compliant">Compliant ✓</span></td></tr>
+            <tr><td>AI / Claude Security</td><td>Prompt injection isolation, structured output, SQL validation pipeline, data minimization, budget caps, audit logging</td><td>SQL validation pipeline builds on Build 13; not yet implemented</td><td><span class="badge badge-gap">Partial ⚠ — Build 13</span></td></tr>
+            <tr><td>Privacy (GDPR/CCPA)</td><td>Data classification, retention policy, right-to-access, pseudonymization on deletion, consent management</td><td>Multiple DPAs not yet executed; EU gap (SCCs needed for EU expansion)</td><td><span class="badge badge-gap">Partial ⚠</span></td></tr>
+            <tr><td>Infrastructure</td><td>Secrets Manager, non-root containers, SAST/dependency scanning, Cloudflare WAF, PITR backups</td><td>Container image scanning not yet in CI pipeline</td><td><span class="badge badge-gap">Partial ⚠</span></td></tr>
+            <tr><td>Incident Response</td><td>Severity matrix, breach notification timelines, P0 procedure, post-mortem process</td><td>On-call rotation deferred to Build 9; runbook deferred to Build 13</td><td><span class="badge badge-gap">Partial ⚠ — Build 9/13</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div id="footer">
+    <div>Restauro Security Controls Reference — Version 1.0 — April 24, 2026</div>
+    <div>Classification: <strong>Internal / Confidential</strong> — Not for external distribution without legal review</div>
+    <div>Owner: Security Lead · Review cycle: Quarterly or after any significant architectural change</div>
+  </div>
+
+</div><!-- /#main -->
+
+<script>
+  // Toggle section body visibility
+  function toggleSection(header) {
+    const body = header.nextElementSibling;
+    const chevron = header.querySelector('.section-chevron');
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? 'block' : 'none';
+    chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(-90deg)';
+  }
+
+  // Highlight active TOC link on scroll
+  const sections = document.querySelectorAll('.section');
+  const tocLinks = document.querySelectorAll('#toc nav a');
+
+  function updateActiveToc() {
+    let current = '';
+    sections.forEach(section => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= 120) current = section.id;
+    });
+    tocLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+    });
+  }
+
+  window.addEventListener('scroll', updateActiveToc, { passive: true });
+  updateActiveToc();
+
+  // All sections open by default — set initial chevron state
+  document.querySelectorAll('.section-chevron').forEach(ch => {
+    ch.style.transform = 'rotate(0deg)';
+  });
+</script>
+
+</body>
+</html>

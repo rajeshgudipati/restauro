@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_restauro_cost_history_list" model="ir.ui.view">
+        <field name="name">restauro.cost_history.list</field>
+        <field name="model">restauro.cost_history</field>
+        <field name="arch" type="xml">
+            <tree string="Cost History" default_order="date desc">
+                <field name="date"/>
+                <field name="product_id"/>
+                <field name="unit_price"/>
+                <field name="currency_id" optional="hide"/>
+                <field name="supplier_id"/>
+                <field name="source"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_restauro_cost_history_form" model="ir.ui.view">
+        <field name="name">restauro.cost_history.form</field>
+        <field name="model">restauro.cost_history</field>
+        <field name="arch" type="xml">
+            <form string="Cost History Entry">
+                <sheet>
+                    <group>
+                        <field name="product_id"/>
+                        <field name="date"/>
+                        <field name="unit_price"/>
+                        <field name="currency_id"/>
+                        <field name="supplier_id"/>
+                        <field name="source"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_restauro_cost_history" model="ir.actions.act_window">
+        <field name="name">Cost History</field>
+        <field name="res_model">restauro.cost_history</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+</odoo>

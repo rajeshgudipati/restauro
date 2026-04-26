@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "restauro-mockups",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "-l", "4200", "/Users/rajgudipati/Restauro"],
+      "port": 4200
+    }
+  ]
+}

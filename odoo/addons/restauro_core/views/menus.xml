@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ── Root menu ────────────────────────────────────────────────────────── -->
+    <menuitem id="menu_restauro_root"
+              name="Restauro"
+              sequence="10"
+              groups="restauro_core.group_restauro_staff"/>
+
+    <!-- ── Operations ───────────────────────────────────────────────────────── -->
+    <menuitem id="menu_restauro_operations"
+              name="Operations"
+              parent="menu_restauro_root"
+              sequence="10"
+              groups="restauro_core.group_restauro_staff"/>
+
+    <menuitem id="menu_restauro_suppliers"
+              name="Suppliers"
+              parent="menu_restauro_operations"
+              action="action_restauro_supplier"
+              sequence="10"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <!-- ── Configuration ────────────────────────────────────────────────────── -->
+    <menuitem id="menu_restauro_configuration"
+              name="Configuration"
+              parent="menu_restauro_root"
+              sequence="90"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_restaurants"
+              name="Restaurants"
+              parent="menu_restauro_configuration"
+              action="action_restauro_restaurant"
+              sequence="10"
+              groups="restauro_core.group_restauro_owner"/>
+
+    <menuitem id="menu_restauro_supply_ratios"
+              name="Supply Ratios"
+              parent="menu_restauro_configuration"
+              action="action_restauro_supply_ratio"
+              sequence="20"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <!-- ── Monitoring ────────────────────────────────────────────────────────── -->
+    <menuitem id="menu_restauro_monitoring"
+              name="Monitoring"
+              parent="menu_restauro_root"
+              sequence="80"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_agent_runs"
+              name="Agent Runs"
+              parent="menu_restauro_monitoring"
+              action="action_restauro_agent_run"
+              sequence="10"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_cost_history"
+              name="Cost History"
+              parent="menu_restauro_monitoring"
+              action="action_restauro_cost_history"
+              sequence="20"
+              groups="restauro_core.group_restauro_manager"/>
+
+</odoo>

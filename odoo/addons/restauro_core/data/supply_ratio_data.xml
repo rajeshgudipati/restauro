@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- ── Supply product templates ─────────────────────────────────────────── -->
+    <record id="product_tmpl_napkins" model="product.template">
+        <field name="name">Napkins</field>
+        <field name="type">consu</field>
+        <field name="is_supply">True</field>
+        <field name="supply_subcategory">disposables</field>
+        <field name="storage_type">ambient</field>
+    </record>
+
+    <record id="product_tmpl_dinner_plates" model="product.template">
+        <field name="name">Dinner Plates</field>
+        <field name="type">consu</field>
+        <field name="is_supply">True</field>
+        <field name="supply_subcategory">smallwares</field>
+        <field name="storage_type">ambient</field>
+    </record>
+
+    <record id="product_tmpl_dinner_forks" model="product.template">
+        <field name="name">Dinner Forks</field>
+        <field name="type">consu</field>
+        <field name="is_supply">True</field>
+        <field name="supply_subcategory">smallwares</field>
+        <field name="storage_type">ambient</field>
+    </record>
+
+    <record id="product_tmpl_dinner_knives" model="product.template">
+        <field name="name">Dinner Knives</field>
+        <field name="type">consu</field>
+        <field name="is_supply">True</field>
+        <field name="supply_subcategory">smallwares</field>
+        <field name="storage_type">ambient</field>
+    </record>
+
+    <record id="product_tmpl_cleaning_solution" model="product.template">
+        <field name="name">Cleaning Solution</field>
+        <field name="type">consu</field>
+        <field name="is_supply">True</field>
+        <field name="supply_subcategory">cleaning</field>
+        <field name="storage_type">ambient</field>
+    </record>
+
+    <!-- ── Demo restaurant ──────────────────────────────────────────────────── -->
+    <record id="restaurant_demo" model="restauro.restaurant">
+        <field name="name">Demo Restaurant</field>
+        <field name="restaurant_slug">demo-restaurant</field>
+        <field name="address">123 Main Street, New York, NY 10001</field>
+        <field name="timezone">America/New_York</field>
+        <field name="avg_covers_per_day">50</field>
+        <field name="avg_covers_weekend">80</field>
+        <field name="seating_capacity">60</field>
+    </record>
+
+    <!-- ── Default supply ratios for the demo restaurant ────────────────────── -->
+    <record id="supply_ratio_napkins" model="restauro.supply_ratio">
+        <field name="restaurant_id" ref="restaurant_demo"/>
+        <field name="product_id" ref="product_tmpl_napkins"/>
+        <field name="ratio_per_cover">2.5</field>
+        <field name="buffer_pct">10.0</field>
+        <field name="notes">2–3 napkins per guest; 2.5 average</field>
+    </record>
+
+    <record id="supply_ratio_plates" model="restauro.supply_ratio">
+        <field name="restaurant_id" ref="restaurant_demo"/>
+        <field name="product_id" ref="product_tmpl_dinner_plates"/>
+        <field name="ratio_per_cover">1.0</field>
+        <field name="buffer_pct">10.0</field>
+    </record>
+
+    <record id="supply_ratio_forks" model="restauro.supply_ratio">
+        <field name="restaurant_id" ref="restaurant_demo"/>
+        <field name="product_id" ref="product_tmpl_dinner_forks"/>
+        <field name="ratio_per_cover">1.0</field>
+        <field name="buffer_pct">10.0</field>
+    </record>
+
+    <record id="supply_ratio_knives" model="restauro.supply_ratio">
+        <field name="restaurant_id" ref="restaurant_demo"/>
+        <field name="product_id" ref="product_tmpl_dinner_knives"/>
+        <field name="ratio_per_cover">1.0</field>
+        <field name="buffer_pct">10.0</field>
+    </record>
+
+    <record id="supply_ratio_cleaning" model="restauro.supply_ratio">
+        <field name="restaurant_id" ref="restaurant_demo"/>
+        <field name="product_id" ref="product_tmpl_cleaning_solution"/>
+        <field name="ratio_per_cover">0.05</field>
+        <field name="ratio_per_order">0.0</field>
+        <field name="buffer_pct">15.0</field>
+        <field name="notes">~0.05 units per cover; bump buffer for compliance</field>
+    </record>
+
+</odoo>

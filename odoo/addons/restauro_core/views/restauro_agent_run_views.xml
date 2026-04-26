@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_restauro_agent_run_list" model="ir.ui.view">
+        <field name="name">restauro.agent_run.list</field>
+        <field name="model">restauro.agent_run</field>
+        <field name="arch" type="xml">
+            <tree string="Agent Runs" default_order="started_at desc"
+                  decoration-success="status == 'success'"
+                  decoration-danger="status == 'failed'"
+                  decoration-info="status == 'running'">
+                <field name="started_at"/>
+                <field name="agent_name"/>
+                <field name="restaurant_id"/>
+                <field name="status"/>
+                <field name="duration_ms"/>
+                <field name="input_tokens" optional="hide"/>
+                <field name="output_tokens" optional="hide"/>
+                <field name="cost_usd" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_restauro_agent_run_form" model="ir.ui.view">
+        <field name="name">restauro.agent_run.form</field>
+        <field name="model">restauro.agent_run</field>
+        <field name="arch" type="xml">
+            <form string="Agent Run">
+                <sheet>
+                    <group>
+                        <group string="Execution">
+                            <field name="agent_name"/>
+                            <field name="status"/>
+                            <field name="restaurant_id"/>
+                            <field name="started_at"/>
+                            <field name="completed_at"/>
+                            <field name="duration_ms"/>
+                        </group>
+                        <group string="Claude API">
+                            <field name="input_tokens"/>
+                            <field name="output_tokens"/>
+                            <field name="cost_usd"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Input">
+                            <field name="input_json" widget="ace" options="{'mode': 'json'}"/>
+                        </page>
+                        <page string="Output">
+                            <field name="output_json" widget="ace" options="{'mode': 'json'}"/>
+                        </page>
+                        <page string="Error" invisible="status != 'failed'">
+                            <field name="error_message"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_restauro_agent_run" model="ir.actions.act_window">
+        <field name="name">Agent Runs</field>
+        <field name="res_model">restauro.agent_run</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+</odoo>

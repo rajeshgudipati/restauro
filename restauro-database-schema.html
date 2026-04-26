@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Restauro — Database Schema</title>
+<style>
+:root{
+  --primary:#1e40af;--primary-dk:#1e3a8a;--primary-lt:#dbeafe;
+  --accent:#f59e0b;--ok:#10b981;--ok-lt:#d1fae5;
+  --danger:#ef4444;--danger-lt:#fee2e2;
+  --purple:#7c3aed;--purple-lt:#ede9fe;
+  --orange:#ea580c;--orange-lt:#ffedd5;
+  --text:#0f172a;--muted:#64748b;--border:#e2e8f0;
+  --bg:#f1f5f9;--surf:#fff;--sidebar-w:240px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
+
+/* Header */
+.hdr{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:56px 40px 40px;text-align:center}
+.hdr h1{font-size:2.8rem;font-weight:900;letter-spacing:-.03em}
+.hdr h1 span{color:var(--accent)}
+.hdr .tagline{font-size:1rem;opacity:.7;margin:8px 0 16px}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 14px;font-size:.75rem}
+
+/* Layout */
+.layout{display:flex;min-height:calc(100vh - 260px)}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:#0f172a;position:sticky;top:0;height:100vh;overflow-y:auto;padding:20px 0}
+.sidebar h3{font-size:.65rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.1em;padding:12px 20px 4px}
+.sidebar a{display:block;padding:6px 20px;font-size:.8rem;color:#94a3b8;transition:all .12s}
+.sidebar a:hover{color:#fff;background:#1e293b;text-decoration:none}
+.sidebar a.active{color:#fff;background:var(--primary)}
+.content{flex:1;padding:32px 40px 80px;max-width:960px}
+
+/* Multi-tenancy banner */
+.mt-banner{background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;margin-bottom:32px;display:flex;gap:14px;align-items:flex-start}
+.mt-banner .icon{font-size:1.5rem;flex-shrink:0}
+.mt-banner p{font-size:.85rem;color:#1e3a8a;line-height:1.5}
+.mt-banner code{background:#dbeafe;padding:1px 6px;border-radius:4px;font-size:.8rem}
+
+/* Domain section */
+.domain{margin-bottom:52px}
+.domain-hdr{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid var(--primary)}
+.domain-icon{font-size:1.5rem}
+.domain-hdr h2{font-size:1.4rem;font-weight:800}
+
+/* Table card */
+.tbl-card{background:var(--surf);border:1px solid var(--border);border-radius:12px;margin-bottom:20px;overflow:hidden}
+.tbl-card-hdr{padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.tbl-card-hdr .model-name{font-family:'SF Mono',Menlo,monospace;font-size:.9rem;font-weight:700;color:var(--primary-dk)}
+.tbl-card-hdr .meta{display:flex;gap:8px;align-items:center}
+.build-badge{padding:2px 10px;border-radius:12px;font-size:.7rem;font-weight:700}
+.b1{background:#f1f5f9;color:#475569}
+.b2,.b3{background:var(--primary-lt);color:var(--primary-dk)}
+.b4,.b5{background:var(--ok-lt);color:#065f46}
+.b6,.b7,.b8{background:var(--purple-lt);color:#5b21b6}
+.b9,.b10,.b11{background:var(--orange-lt);color:#9a3412}
+.b12,.b13{background:var(--danger-lt);color:#991b1b}
+.odoo-badge{background:#714B67;color:#fff;padding:2px 10px;border-radius:12px;font-size:.7rem;font-weight:700}
+
+/* Field table */
+.field-tbl{width:100%;border-collapse:collapse;font-size:.82rem}
+.field-tbl th{padding:8px 14px;text-align:left;font-size:.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;background:#fafafa;border-bottom:1px solid var(--border)}
+.field-tbl td{padding:9px 14px;border-bottom:1px solid var(--border)}
+.field-tbl tr:last-child td{border-bottom:none}
+.field-tbl tr:hover td{background:#fafafa}
+.fname{font-family:'SF Mono',Menlo,monospace;font-size:.8rem;color:var(--text);font-weight:600}
+.fname.pk{color:var(--ok)}
+.fname.fk{color:var(--primary)}
+.type-pill{display:inline-block;padding:1px 8px;border-radius:8px;font-size:.7rem;font-weight:600;white-space:nowrap}
+.t-int{background:#f0fdf4;color:#166534}
+.t-char{background:#eff6ff;color:#1d4ed8}
+.t-text{background:#f5f3ff;color:#6d28d9}
+.t-float{background:#fff7ed;color:#c2410c}
+.t-bool{background:#fdf4ff;color:#86198f}
+.t-dt{background:#f0fdf4;color:#065f46}
+.t-json{background:#fefce8;color:#854d0e}
+.t-sel{background:#fdf2f8;color:#9d174d}
+.t-m2o{background:#eff6ff;color:#1d4ed8}
+.t-mon{background:#f0fdf4;color:#065f46}
+.std-fields{padding:10px 14px;background:#fafafa;border-top:1px solid var(--border);font-size:.75rem;color:var(--muted)}
+.std-fields code{font-size:.72rem;background:var(--border);padding:1px 5px;border-radius:4px}
+
+/* Relationships */
+.rels{padding:8px 14px 12px;background:#f8fafc;border-top:1px solid var(--border);font-size:.75rem;color:var(--muted)}
+.rels strong{color:var(--text)}
+.rel-link{color:var(--primary);font-family:'SF Mono',Menlo,monospace;font-size:.72rem}
+
+@media print{.sidebar{display:none}.content{padding:20px}.hdr{padding:20px}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>Restauro — <span>Database Schema</span></h1>
+  <p class="tagline">Complete table reference · 13 builds · ~55 custom Odoo models · PostgreSQL</p>
+  <div class="pill-row">
+    <span class="pill">Odoo 17 ORM</span>
+    <span class="pill">PostgreSQL 15</span>
+    <span class="pill">Multi-tenant SaaS</span>
+    <span class="pill">55+ custom models</span>
+    <span class="pill">9 domains</span>
+  </div>
+</div>
+
+<div class="layout">
+<nav class="sidebar">
+  <h3>Domains</h3>
+  <a href="#tenancy">🏢 Tenancy &amp; Auth</a>
+  <a href="#menu">📋 Menu</a>
+  <a href="#bom">🧪 BOM &amp; Ingredients</a>
+  <a href="#procurement">🛒 Procurement</a>
+  <a href="#inventory">📦 Inventory</a>
+  <a href="#pos">🍽️ POS &amp; Orders</a>
+  <a href="#finance">💰 Finance</a>
+  <a href="#customers">👥 Customers</a>
+  <a href="#ai">🤖 AI &amp; Analytics</a>
+  <h3>References</h3>
+  <a href="#odoo-std">Odoo Standard Models</a>
+  <a href="#conventions">Conventions</a>
+</nav>
+
+<main class="content">
+
+<div class="mt-banner">
+  <div class="icon">🔒</div>
+  <p><strong>Multi-tenancy applied everywhere.</strong> Every <code>restauro.*</code> model includes <code>tenant_id → restauro.tenant</code> and <code>restaurant_id → restauro.restaurant</code>. All API queries filter by both fields extracted from the JWT. These columns are <strong>not repeated</strong> in the individual table definitions below but are present on every model.</p>
+</div>
+
+<!-- ── TENANCY & AUTH ── -->
+<div class="domain" id="tenancy">
+  <div class="domain-hdr"><span class="domain-icon">🏢</span><h2>Tenancy &amp; Auth</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr">
+      <span class="model-name">restauro.tenant</span>
+      <div class="meta"><span class="build-badge b1">Build 1</span><span class="odoo-badge">restauro_core</span></div>
+    </div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td>Auto-generated primary key</td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td>Chain/brand name (e.g. "Bella Italia Group")</td></tr>
+      <tr><td class="fname">slug</td><td><span class="type-pill t-char">Char(100)</span></td><td>URL-safe unique identifier; used in public routes</td></tr>
+      <tr><td class="fname">plan</td><td><span class="type-pill t-sel">Selection</span></td><td>starter | growth | enterprise</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>trial | active | suspended | cancelled</td></tr>
+      <tr><td class="fname">trial_ends_at</td><td><span class="type-pill t-dt">Datetime</span></td><td>Trial expiry; null if on paid plan</td></tr>
+      <tr><td class="fname">stripe_customer_id</td><td><span class="type-pill t-char">Char(100)</span></td><td>Stripe customer ID for SaaS billing</td></tr>
+    </table>
+    <div class="std-fields">Standard Odoo fields on all models: <code>id</code> <code>create_date</code> <code>write_date</code> <code>create_uid → res.users</code></div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr">
+      <span class="model-name">restauro.restaurant</span>
+      <div class="meta"><span class="build-badge b1">Build 1</span><span class="odoo-badge">restauro_core</span></div>
+    </div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">tenant_id</td><td><span class="type-pill t-m2o">Many2one → restauro.tenant</span></td><td>Owning chain</td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td>Location name (e.g. "Bella Italia — Downtown")</td></tr>
+      <tr><td class="fname">slug</td><td><span class="type-pill t-char">Char(100)</span></td><td>URL slug for QR menu</td></tr>
+      <tr><td class="fname">address</td><td><span class="type-pill t-text">Text</span></td><td>Full address; used for tax jurisdiction lookup</td></tr>
+      <tr><td class="fname">timezone</td><td><span class="type-pill t-char">Char(50)</span></td><td>pytz timezone string (e.g. "America/Los_Angeles")</td></tr>
+      <tr><td class="fname">currency_id</td><td><span class="type-pill t-m2o">Many2one → res.currency</span></td><td>Default USD</td></tr>
+      <tr><td class="fname">avg_covers_per_day</td><td><span class="type-pill t-int">Integer</span></td><td>Used by ReorderMonitorAgent for non-food supply ratios</td></tr>
+      <tr><td class="fname">avg_covers_weekend</td><td><span class="type-pill t-int">Integer</span></td><td>Weekend-specific cover average</td></tr>
+      <tr><td class="fname">avg_covers_per_service</td><td><span class="type-pill t-int">Integer</span></td><td>Per-service (lunch/dinner) average</td></tr>
+      <tr><td class="fname">comp_threshold</td><td><span class="type-pill t-mon">Monetary</span></td><td>Comps above this require Manager PIN (default $20)</td></tr>
+      <tr><td class="fname">invoice_owner_threshold</td><td><span class="type-pill t-mon">Monetary</span></td><td>Invoices above this require Owner approval (default $500)</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr">
+      <span class="model-name">restauro.supply_ratio</span>
+      <div class="meta"><span class="build-badge b1">Build 1</span><span class="odoo-badge">restauro_core</span></div>
+    </div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td>The non-food supply (napkins, plates, cleaning products)</td></tr>
+      <tr><td class="fname">ratio_per_cover</td><td><span class="type-pill t-float">Float</span></td><td>Units consumed per cover (e.g. 1.5 napkins/cover)</td></tr>
+      <tr><td class="fname">ratio_per_order</td><td><span class="type-pill t-float">Float</span></td><td>Units consumed per order (alternative to cover-based)</td></tr>
+      <tr><td class="fname">buffer_pct</td><td><span class="type-pill t-float">Float</span></td><td>Safety buffer added on top of calculated need (default 15%)</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr">
+      <span class="model-name">restauro.agent_run</span>
+      <div class="meta"><span class="build-badge b1">Build 1</span><span class="odoo-badge">restauro_core</span></div>
+    </div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">agent_name</td><td><span class="type-pill t-char">Char(100)</span></td><td>MenuValidatorAgent, BOMExtractorAgent, QuantityPlannerAgent, etc.</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>running | completed | failed</td></tr>
+      <tr><td class="fname">started_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">completed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">input_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Agent input payload</td></tr>
+      <tr><td class="fname">output_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Agent output payload</td></tr>
+      <tr><td class="fname">error_message</td><td><span class="type-pill t-text">Text</span></td><td>Set on failure</td></tr>
+      <tr><td class="fname">tokens_used</td><td><span class="type-pill t-int">Integer</span></td><td>Total Claude tokens consumed</td></tr>
+      <tr><td class="fname">cost_usd</td><td><span class="type-pill t-float">Float</span></td><td>Calculated Claude API cost for this run</td></tr>
+      <tr><td class="fname">cache_hit_tokens</td><td><span class="type-pill t-int">Integer</span></td><td>Tokens served from prompt cache (lower cost)</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr">
+      <span class="model-name">restauro.audit_log</span>
+      <div class="meta"><span class="build-badge b2">Build 2</span><span class="odoo-badge">restauro_core</span></div>
+    </div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">user_id</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td>Actor who performed the action</td></tr>
+      <tr><td class="fname">action</td><td><span class="type-pill t-char">Char(100)</span></td><td>e.g. "menu.activate", "order.void_item", "comp.applied"</td></tr>
+      <tr><td class="fname">target_model</td><td><span class="type-pill t-char">Char(100)</span></td><td>Odoo model name of affected record</td></tr>
+      <tr><td class="fname">target_id</td><td><span class="type-pill t-int">Integer</span></td><td>ID of affected record</td></tr>
+      <tr><td class="fname">before_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Record state before action</td></tr>
+      <tr><td class="fname">after_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Record state after action</td></tr>
+      <tr><td class="fname">reason</td><td><span class="type-pill t-text">Text</span></td><td>Manager-entered reason (required for voids, comps, overrides)</td></tr>
+      <tr><td class="fname">timestamp</td><td><span class="type-pill t-dt">Datetime</span></td><td>Immutable; set on create; never updated</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr">
+      <span class="model-name">restauro.ai_suggestion</span>
+      <div class="meta"><span class="build-badge b2">Build 2</span><span class="odoo-badge">restauro_core</span></div>
+    </div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">agent_name</td><td><span class="type-pill t-char">Char(100)</span></td><td>Which agent made the call</td></tr>
+      <tr><td class="fname">model</td><td><span class="type-pill t-char">Char(50)</span></td><td>claude-opus-4, claude-sonnet-4, claude-haiku-4</td></tr>
+      <tr><td class="fname">prompt_tokens</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">completion_tokens</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">cache_hit</td><td><span class="type-pill t-bool">Boolean</span></td><td>Whether prompt cache was hit</td></tr>
+      <tr><td class="fname">latency_ms</td><td><span class="type-pill t-int">Integer</span></td><td>Wall-clock time for the Claude call</td></tr>
+      <tr><td class="fname">cost_usd</td><td><span class="type-pill t-float">Float</span></td><td>Calculated cost for this call</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── MENU ── -->
+<div class="domain" id="menu">
+  <div class="domain-hdr"><span class="domain-icon">📋</span><h2>Menu</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_intake</span><div class="meta"><span class="build-badge b2">Build 2</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">input_type</td><td><span class="type-pill t-sel">Selection</span></td><td>text | pdf | photo | url</td></tr>
+      <tr><td class="fname">raw_content_url</td><td><span class="type-pill t-char">Char(500)</span></td><td>R2/S3 URL for uploaded file; null for text paste</td></tr>
+      <tr><td class="fname">raw_text</td><td><span class="type-pill t-text">Text</span></td><td>Extracted text from PDF/photo/URL; or original text paste</td></tr>
+      <tr><td class="fname">parsed_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Structured menu {categories:[{name, items:[...]}]}</td></tr>
+      <tr><td class="fname">validation_score</td><td><span class="type-pill t-int">Integer</span></td><td>0–100 score from MenuValidatorAgent</td></tr>
+      <tr><td class="fname">validation_flags_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>[{level, field, message}] from validator</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>pending | parsing | parsed | validating | validated | approved | failed</td></tr>
+      <tr><td class="fname fk">menu_version_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_version</span></td><td>Set after owner approves intake</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_version</span><div class="meta"><span class="build-badge b2">Build 2</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td>e.g. "Summer 2025 Menu"</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>draft | active | archived — only one active per restaurant</td></tr>
+      <tr><td class="fname">effective_from</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">effective_to</td><td><span class="type-pill t-dt">Datetime</span></td><td>Null if currently active</td></tr>
+      <tr><td class="fname fk">activated_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">activated_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_category</span><div class="meta"><span class="build-badge b2">Build 2</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_version_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_version</span></td><td></td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td>e.g. "Starters", "Mains", "Desserts"</td></tr>
+      <tr><td class="fname">display_order</td><td><span class="type-pill t-int">Integer</span></td><td>Sort order on QR menu and POS</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_item</span><div class="meta"><span class="build-badge b2">Build 2</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">category_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_category</span></td><td></td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td></td></tr>
+      <tr><td class="fname">description</td><td><span class="type-pill t-text">Text</span></td><td></td></tr>
+      <tr><td class="fname">price</td><td><span class="type-pill t-mon">Monetary</span></td><td></td></tr>
+      <tr><td class="fname">allergens_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Big-9 allergens; set by BOMExtractorAgent, overridable by chef</td></tr>
+      <tr><td class="fname">dietary_flags_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>["vegan","gluten-free","halal"] etc.</td></tr>
+      <tr><td class="fname">image_url</td><td><span class="type-pill t-char">Char(500)</span></td><td>R2/S3 CDN URL</td></tr>
+      <tr><td class="fname">food_cost</td><td><span class="type-pill t-mon">Monetary</span></td><td>Computed: Σ(bom_line qty × ingredient price); updated on BOM change</td></tr>
+      <tr><td class="fname">food_cost_pct</td><td><span class="type-pill t-float">Float</span></td><td>food_cost / price × 100; items over threshold flagged</td></tr>
+      <tr><td class="fname">nutrition_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>USDA macros; populated Build 13</td></tr>
+      <tr><td class="fname">active</td><td><span class="type-pill t-bool">Boolean</span></td><td>Soft-delete; inactive items hidden from POS and QR menu</td></tr>
+    </table>
+    <div class="rels">Relations: <span class="rel-link">restauro.menu_bom_line</span> (one2many), <span class="rel-link">restauro.modifier_group</span> (one2many)</div>
+  </div>
+</div>
+
+<!-- ── BOM & INGREDIENTS ── -->
+<div class="domain" id="bom">
+  <div class="domain-hdr"><span class="domain-icon">🧪</span><h2>BOM &amp; Ingredients</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_bom_line</span><div class="meta"><span class="build-badge b3">Build 3</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_version_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_version</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_item_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_item</span></td><td></td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td>Odoo ingredient product; ai_generated=True if created by agent</td></tr>
+      <tr><td class="fname">quantity_per_portion</td><td><span class="type-pill t-float">Float</span></td><td>Raw AI quantity before wastage factor</td></tr>
+      <tr><td class="fname">unit</td><td><span class="type-pill t-char">Char(20)</span></td><td>Canonical unit (g, ml, each, portion) after pint normalization</td></tr>
+      <tr><td class="fname">wastage_factor</td><td><span class="type-pill t-float">Float</span></td><td>e.g. 1.15 for 15% trimming waste</td></tr>
+      <tr><td class="fname">net_quantity_per_portion</td><td><span class="type-pill t-float">Float</span></td><td>qty × wastage_factor; used for food cost and procurement</td></tr>
+      <tr><td class="fname">ai_confidence</td><td><span class="type-pill t-float">Float</span></td><td>0.0–1.0 from Claude; &lt;0.5 = must review; ≥0.85 = bulk-confirmable</td></tr>
+      <tr><td class="fname">chef_confirmed</td><td><span class="type-pill t-bool">Boolean</span></td><td>False until chef explicitly confirms</td></tr>
+      <tr><td class="fname fk">confirmed_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">confirmed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.bom_extraction_run</span><div class="meta"><span class="build-badge b3">Build 3</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_version_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_version</span></td><td></td></tr>
+      <tr><td class="fname fk">triggered_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">started_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">completed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">total_items</td><td><span class="type-pill t-int">Integer</span></td><td>Number of menu items processed</td></tr>
+      <tr><td class="fname">confirmed_count</td><td><span class="type-pill t-int">Integer</span></td><td>How many BOM lines chef has confirmed</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>running | completed | failed</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── PROCUREMENT ── -->
+<div class="domain" id="procurement">
+  <div class="domain-hdr"><span class="domain-icon">🛒</span><h2>Procurement</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_calendar_event</span><div class="meta"><span class="build-badge b4">Build 4</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">date</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">event_type</td><td><span class="type-pill t-sel">Selection</span></td><td>holiday | weekend | special | regular</td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td>e.g. "Mother's Day", "Valentine's Day"</td></tr>
+      <tr><td class="fname">cover_multiplier</td><td><span class="type-pill t-float">Float</span></td><td>Expected covers relative to normal (e.g. 2.4 = 240% of regular)</td></tr>
+      <tr><td class="fname fk">menu_version_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_version</span></td><td>Which menu is active for this event</td></tr>
+      <tr><td class="fname">notes</td><td><span class="type-pill t-text">Text</span></td><td>Manager notes for the event</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.quantity_plan</span><div class="meta"><span class="build-badge b4">Build 4</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_version_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_version</span></td><td></td></tr>
+      <tr><td class="fname">plan_date</td><td><span class="type-pill t-dt">Datetime</span></td><td>Target delivery/need date</td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td></td></tr>
+      <tr><td class="fname">projected_quantity</td><td><span class="type-pill t-float">Float</span></td><td>Calculated need for the period</td></tr>
+      <tr><td class="fname">unit</td><td><span class="type-pill t-char">Char(20)</span></td><td></td></tr>
+      <tr><td class="fname">calendar_events_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Events factored into this plan</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.price_comparison_result</span><div class="meta"><span class="build-badge b4">Build 4</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td></td></tr>
+      <tr><td class="fname fk">vendor_id</td><td><span class="type-pill t-m2o">Many2one → res.partner</span></td><td>Odoo partner record for vendor</td></tr>
+      <tr><td class="fname">unit_price</td><td><span class="type-pill t-mon">Monetary</span></td><td></td></tr>
+      <tr><td class="fname">quoted_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">valid_until</td><td><span class="type-pill t-dt">Datetime</span></td><td>Cache expires; PriceShopperAgent re-quotes after this</td></tr>
+      <tr><td class="fname">source</td><td><span class="type-pill t-sel">Selection</span></td><td>catalog_upload | sysco_api | usfoods_api | manual</td></tr>
+      <tr><td class="fname">selected</td><td><span class="type-pill t-bool">Boolean</span></td><td>True for the winning vendor for this product</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── INVENTORY ── -->
+<div class="domain" id="inventory">
+  <div class="domain-hdr"><span class="domain-icon">📦</span><h2>Inventory</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.receiving_session</span><div class="meta"><span class="build-badge b5">Build 5</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">po_id</td><td><span class="type-pill t-m2o">Many2one → purchase.order</span></td><td>The PO this delivery is receiving against</td></tr>
+      <tr><td class="fname fk">received_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">started_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">completed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>in_progress | completed | discrepancy</td></tr>
+      <tr><td class="fname">scan_method</td><td><span class="type-pill t-sel">Selection</span></td><td>barcode | photo_ocr | manual</td></tr>
+    </table>
+    <div class="rels">Relations: <a class="rel-link" href="#inventory">restauro.receiving_scan</a> (one2many)</div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.receiving_scan</span><div class="meta"><span class="build-badge b5">Build 5</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">session_id</td><td><span class="type-pill t-m2o">Many2one → restauro.receiving_session</span></td><td></td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td></td></tr>
+      <tr><td class="fname">scanned_qty</td><td><span class="type-pill t-float">Float</span></td><td></td></tr>
+      <tr><td class="fname">unit</td><td><span class="type-pill t-char">Char(20)</span></td><td></td></tr>
+      <tr><td class="fname">lot_number</td><td><span class="type-pill t-char">Char(100)</span></td><td></td></tr>
+      <tr><td class="fname">expiry_date</td><td><span class="type-pill t-dt">Datetime</span></td><td>Used for expiry alerts job</td></tr>
+      <tr><td class="fname fk">matched_po_line_id</td><td><span class="type-pill t-m2o">Many2one → purchase.order.line</span></td><td></td></tr>
+      <tr><td class="fname">discrepancy_flag</td><td><span class="type-pill t-bool">Boolean</span></td><td>True when scanned qty differs from PO line qty</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.waste_log</span><div class="meta"><span class="build-badge b5">Build 5</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td></td></tr>
+      <tr><td class="fname">quantity</td><td><span class="type-pill t-float">Float</span></td><td></td></tr>
+      <tr><td class="fname">unit</td><td><span class="type-pill t-char">Char(20)</span></td><td></td></tr>
+      <tr><td class="fname">reason</td><td><span class="type-pill t-sel">Selection</span></td><td>spoilage | overprep | dropped | expired | quality_reject</td></tr>
+      <tr><td class="fname fk">recorded_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">estimated_cost</td><td><span class="type-pill t-mon">Monetary</span></td><td>qty × product.standard_price at time of logging</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.reorder_forecast</span><div class="meta"><span class="build-badge b5">Build 5</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td></td></tr>
+      <tr><td class="fname">forecast_date</td><td><span class="type-pill t-dt">Datetime</span></td><td>Date the forecast was computed</td></tr>
+      <tr><td class="fname">projected_stock</td><td><span class="type-pill t-float">Float</span></td><td>Stock on-hand at forecast time</td></tr>
+      <tr><td class="fname">projected_need</td><td><span class="type-pill t-float">Float</span></td><td>Calculated from BOM × planned covers over lead time + safety days</td></tr>
+      <tr><td class="fname">days_to_stockout</td><td><span class="type-pill t-float">Float</span></td><td>projected_stock / daily_avg_consumption</td></tr>
+      <tr><td class="fname">suggested_order_qty</td><td><span class="type-pill t-float">Float</span></td><td></td></tr>
+      <tr><td class="fname">action_taken</td><td><span class="type-pill t-sel">Selection</span></td><td>none | draft_po_created | po_approved | skipped</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── POS & ORDERS ── -->
+<div class="domain" id="pos">
+  <div class="domain-hdr"><span class="domain-icon">🍽️</span><h2>POS &amp; Orders</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.floor_plan</span><div class="meta"><span class="build-badge b6">Build 6</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td>e.g. "Main Dining Room", "Patio"</td></tr>
+      <tr><td class="fname">layout_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Build 6: ordered list. Build 7+: [{id, x, y, shape, label, seats}]</td></tr>
+    </table>
+    <div class="rels">Relations: <span class="rel-link">restauro.table</span> (one2many)</div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.table</span><div class="meta"><span class="build-badge b6">Build 6</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">floor_plan_id</td><td><span class="type-pill t-m2o">Many2one → restauro.floor_plan</span></td><td></td></tr>
+      <tr><td class="fname">label</td><td><span class="type-pill t-char">Char(50)</span></td><td>e.g. "Table 7", "Bar 3"</td></tr>
+      <tr><td class="fname">seats</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">section</td><td><span class="type-pill t-char">Char(100)</span></td><td>e.g. "Window", "Patio", "Bar"</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>open | seated | ordered | served | bill_requested | dirty</td></tr>
+      <tr><td class="fname fk">current_order_id</td><td><span class="type-pill t-m2o">Many2one → restauro.order</span></td><td>Null when table is open</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.order</span><div class="meta"><span class="build-badge b6">Build 6</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">order_number</td><td><span class="type-pill t-char">Char(20)</span></td><td>Human-readable: #2025-1234; unique per restaurant per day</td></tr>
+      <tr><td class="fname fk">table_id</td><td><span class="type-pill t-m2o">Many2one → restauro.table</span></td><td></td></tr>
+      <tr><td class="fname fk">server_id</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname fk">shift_id</td><td><span class="type-pill t-m2o">Many2one → restauro.shift</span></td><td></td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>placed | in_prep | ready | served | closed | voided</td></tr>
+      <tr><td class="fname">subtotal</td><td><span class="type-pill t-mon">Monetary</span></td><td></td></tr>
+      <tr><td class="fname">discount_amount</td><td><span class="type-pill t-mon">Monetary</span></td><td>Build 7+</td></tr>
+      <tr><td class="fname">discount_type</td><td><span class="type-pill t-sel">Selection</span></td><td>pct | fixed | null — Build 7+</td></tr>
+      <tr><td class="fname">tax</td><td><span class="type-pill t-mon">Monetary</span></td><td>Calculated via Avalara/TaxJar from Build 11</td></tr>
+      <tr><td class="fname">tip</td><td><span class="type-pill t-mon">Monetary</span></td><td>Build 7+</td></tr>
+      <tr><td class="fname">total</td><td><span class="type-pill t-mon">Monetary</span></td><td>subtotal - discount + tax + tip</td></tr>
+      <tr><td class="fname">payment_status</td><td><span class="type-pill t-sel">Selection</span></td><td>unpaid | partial | paid | refunded</td></tr>
+      <tr><td class="fname">payment_splits_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Build 7: [{seat, items, amount, stripe_pi_id}]</td></tr>
+      <tr><td class="fname">stripe_payment_intent_id</td><td><span class="type-pill t-char">Char(100)</span></td><td>Build 7: Stripe PI for card payments</td></tr>
+      <tr><td class="fname">device_id</td><td><span class="type-pill t-char">Char(100)</span></td><td>Build 8: which tablet originated this order</td></tr>
+      <tr><td class="fname">sync_status</td><td><span class="type-pill t-sel">Selection</span></td><td>Build 8: synced | pending | conflict</td></tr>
+    </table>
+    <div class="rels">Relations: <span class="rel-link">restauro.order_item</span> (one2many)</div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.order_item</span><div class="meta"><span class="build-badge b6">Build 6</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">order_id</td><td><span class="type-pill t-m2o">Many2one → restauro.order</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_item_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_item</span></td><td></td></tr>
+      <tr><td class="fname">quantity</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">unit_price</td><td><span class="type-pill t-mon">Monetary</span></td><td>Snapshotted from menu_item.price at time of order</td></tr>
+      <tr><td class="fname">modifiers_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>[{group_name, option_name, price_delta}]</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>pending | sent | in_prep | ready | served | voided</td></tr>
+      <tr><td class="fname">sent_at</td><td><span class="type-pill t-dt">Datetime</span></td><td>When "Send to kitchen" was tapped</td></tr>
+      <tr><td class="fname">comped</td><td><span class="type-pill t-bool">Boolean</span></td><td>Build 7: item given free</td></tr>
+      <tr><td class="fname">comp_reason</td><td><span class="type-pill t-text">Text</span></td><td>Build 7: required when comped=True</td></tr>
+      <tr><td class="fname">seat_number</td><td><span class="type-pill t-int">Integer</span></td><td>Build 7: for split-by-seat billing</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.modifier_group / restauro.modifier_option</span><div class="meta"><span class="build-badge b6">Build 6</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname">modifier_group.menu_item_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_item</span></td><td></td></tr>
+      <tr><td class="fname">modifier_group.name</td><td><span class="type-pill t-char">Char(255)</span></td><td>e.g. "Choose protein", "Cooking temp"</td></tr>
+      <tr><td class="fname">modifier_group.min_select</td><td><span class="type-pill t-int">Integer</span></td><td>Minimum choices required (0 = optional)</td></tr>
+      <tr><td class="fname">modifier_group.max_select</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">modifier_option.group_id</td><td><span class="type-pill t-m2o">Many2one → restauro.modifier_group</span></td><td></td></tr>
+      <tr><td class="fname">modifier_option.name</td><td><span class="type-pill t-char">Char(255)</span></td><td>e.g. "Chicken +$0", "Salmon +$4"</td></tr>
+      <tr><td class="fname">modifier_option.price_delta</td><td><span class="type-pill t-mon">Monetary</span></td><td>Positive (upcharge) or negative (discount) or 0</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.shift</span><div class="meta"><span class="build-badge b6">Build 6</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">server_id</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">opened_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">closed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">opening_cash</td><td><span class="type-pill t-mon">Monetary</span></td><td>Manager-counted opening cash drawer</td></tr>
+      <tr><td class="fname">closing_cash</td><td><span class="type-pill t-mon">Monetary</span></td><td>Manager-counted closing cash drawer</td></tr>
+      <tr><td class="fname">expected_cash</td><td><span class="type-pill t-mon">Monetary</span></td><td>System-calculated from cash orders</td></tr>
+      <tr><td class="fname">variance</td><td><span class="type-pill t-mon">Monetary</span></td><td>closing_cash − expected_cash; flagged if &gt; $5</td></tr>
+      <tr><td class="fname">card_total</td><td><span class="type-pill t-mon">Monetary</span></td><td>Build 7+</td></tr>
+      <tr><td class="fname">tips_total</td><td><span class="type-pill t-mon">Monetary</span></td><td>Build 7+</td></tr>
+      <tr><td class="fname">comps_total</td><td><span class="type-pill t-mon">Monetary</span></td><td>Build 7+</td></tr>
+      <tr><td class="fname">voids_total</td><td><span class="type-pill t-mon">Monetary</span></td><td>Build 7+</td></tr>
+      <tr><td class="fname">report_pdf_url</td><td><span class="type-pill t-char">Char(500)</span></td><td>Build 7: R2 URL of generated PDF report</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── FINANCE ── -->
+<div class="domain" id="finance">
+  <div class="domain-hdr"><span class="domain-icon">💰</span><h2>Finance</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.journal_entry_batch</span><div class="meta"><span class="build-badge b9">Build 9</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">date</td><td><span class="type-pill t-dt">Datetime</span></td><td>Business date of the orders being posted</td></tr>
+      <tr><td class="fname">order_ids_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>List of restauro.order IDs included in this batch</td></tr>
+      <tr><td class="fname">odoo_move_ids_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Created account.move IDs in Odoo Accounting</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>pending | posted | failed</td></tr>
+      <tr><td class="fname">posted_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.cogs_variance_snapshot</span><div class="meta"><span class="build-badge b9">Build 9</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">week_start</td><td><span class="type-pill t-dt">Datetime</span></td><td>Monday of the week this snapshot covers</td></tr>
+      <tr><td class="fname fk">product_id</td><td><span class="type-pill t-m2o">Many2one → product.product</span></td><td></td></tr>
+      <tr><td class="fname">theoretical_cost</td><td><span class="type-pill t-mon">Monetary</span></td><td>BOM qty × orders sold × last PO price</td></tr>
+      <tr><td class="fname">actual_cost</td><td><span class="type-pill t-mon">Monetary</span></td><td>From Odoo stock movements</td></tr>
+      <tr><td class="fname">variance_pct</td><td><span class="type-pill t-float">Float</span></td><td>(actual − theoretical) / theoretical × 100</td></tr>
+      <tr><td class="fname">flagged</td><td><span class="type-pill t-bool">Boolean</span></td><td>True when variance_pct &gt; 5%</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.financial_obligation</span><div class="meta"><span class="build-badge b9">Build 9</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">type</td><td><span class="type-pill t-sel">Selection</span></td><td>rent | mortgage | insurance | software | utilities | other</td></tr>
+      <tr><td class="fname">counterparty</td><td><span class="type-pill t-char">Char(255)</span></td><td>Landlord name, insurance company, etc.</td></tr>
+      <tr><td class="fname">amount</td><td><span class="type-pill t-mon">Monetary</span></td><td>Current obligation amount (updated by escalation_pct)</td></tr>
+      <tr><td class="fname">frequency</td><td><span class="type-pill t-sel">Selection</span></td><td>monthly | quarterly | annual</td></tr>
+      <tr><td class="fname">due_day</td><td><span class="type-pill t-int">Integer</span></td><td>Day of month the payment is due</td></tr>
+      <tr><td class="fname">start_date</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">end_date</td><td><span class="type-pill t-dt">Datetime</span></td><td>Null for indefinite obligations</td></tr>
+      <tr><td class="fname">escalation_pct</td><td><span class="type-pill t-float">Float</span></td><td>Annual % increase applied on anniversary</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.vendor_invoice</span><div class="meta"><span class="build-badge b10">Build 10</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">source</td><td><span class="type-pill t-sel">Selection</span></td><td>email | upload</td></tr>
+      <tr><td class="fname">raw_file_url</td><td><span class="type-pill t-char">Char(500)</span></td><td>R2 URL of original PDF</td></tr>
+      <tr><td class="fname">extraction_method</td><td><span class="type-pill t-sel">Selection</span></td><td>claude | textract — whichever was used or had higher confidence</td></tr>
+      <tr><td class="fname">extraction_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>{vendor, invoice_number, invoice_date, due_date, line_items, grand_total}</td></tr>
+      <tr><td class="fname fk">po_match_id</td><td><span class="type-pill t-m2o">Many2one → purchase.order</span></td><td>Auto-matched PO; null if no match found</td></tr>
+      <tr><td class="fname">approval_status</td><td><span class="type-pill t-sel">Selection</span></td><td>pending | manager_approved | owner_approved | rejected</td></tr>
+      <tr><td class="fname fk">manager_approved_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname fk">owner_approved_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td>Required when grand_total &gt; invoice_owner_threshold</td></tr>
+      <tr><td class="fname fk">odoo_move_id</td><td><span class="type-pill t-m2o">Many2one → account.move</span></td><td>Created Vendor Bill in Odoo Accounting on approval</td></tr>
+    </table>
+    <div class="rels">Relations: <span class="rel-link">restauro.invoice_line_extraction</span> (one2many)</div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.timesheet_entry</span><div class="meta"><span class="build-badge b10">Build 10</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">staff_id</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">clock_in</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">clock_out</td><td><span class="type-pill t-dt">Datetime</span></td><td>Null until clocked out</td></tr>
+      <tr><td class="fname">break_minutes</td><td><span class="type-pill t-int">Integer</span></td><td>Total break time this shift</td></tr>
+      <tr><td class="fname">paid_break</td><td><span class="type-pill t-bool">Boolean</span></td><td>Jurisdiction-dependent</td></tr>
+      <tr><td class="fname">week_start</td><td><span class="type-pill t-dt">Datetime</span></td><td>Monday of the payroll week</td></tr>
+      <tr><td class="fname fk">approved_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td></td></tr>
+      <tr><td class="fname">locked</td><td><span class="type-pill t-bool">Boolean</span></td><td>True after Manager approval; edits require override + audit log</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.payroll_run</span><div class="meta"><span class="build-badge b10">Build 10</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">period_start</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">period_end</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">gusto_run_id</td><td><span class="type-pill t-char">Char(100)</span></td><td>Gusto's internal run identifier</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>draft | submitted | processing | completed | failed</td></tr>
+      <tr><td class="fname">total_gross</td><td><span class="type-pill t-mon">Monetary</span></td><td></td></tr>
+      <tr><td class="fname">total_tips</td><td><span class="type-pill t-mon">Monetary</span></td><td></td></tr>
+      <tr><td class="fname">submitted_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.payment_schedule</span><div class="meta"><span class="build-badge b11">Build 11</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">bill_id</td><td><span class="type-pill t-m2o">Many2one → account.move</span></td><td>The Odoo Vendor Bill being paid</td></tr>
+      <tr><td class="fname fk">vendor_id</td><td><span class="type-pill t-m2o">Many2one → res.partner</span></td><td></td></tr>
+      <tr><td class="fname">amount</td><td><span class="type-pill t-mon">Monetary</span></td><td></td></tr>
+      <tr><td class="fname">method</td><td><span class="type-pill t-sel">Selection</span></td><td>ach | card | check | manual</td></tr>
+      <tr><td class="fname">scheduled_date</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+      <tr><td class="fname">executed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td>Null until payment is sent</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>scheduled | initiated | settled | failed | cancelled</td></tr>
+      <tr><td class="fname">plaid_transaction_id</td><td><span class="type-pill t-char">Char(100)</span></td><td></td></tr>
+      <tr><td class="fname">modern_treasury_payment_id</td><td><span class="type-pill t-char">Char(100)</span></td><td></td></tr>
+      <tr><td class="fname">remittance_sent</td><td><span class="type-pill t-bool">Boolean</span></td><td>True after remittance email sent to vendor</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.bank_account</span><div class="meta"><span class="build-badge b11">Build 11</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">plaid_item_id</td><td><span class="type-pill t-char">Char(100)</span></td><td></td></tr>
+      <tr><td class="fname">plaid_access_token_encrypted</td><td><span class="type-pill t-text">Text</span></td><td>AES-256 encrypted via KMS; never logged</td></tr>
+      <tr><td class="fname">account_name</td><td><span class="type-pill t-char">Char(100)</span></td><td>e.g. "Business Checking"</td></tr>
+      <tr><td class="fname">account_mask</td><td><span class="type-pill t-char">Char(4)</span></td><td>Last 4 digits only</td></tr>
+      <tr><td class="fname">last_balance</td><td><span class="type-pill t-mon">Monetary</span></td><td>Cached from Plaid; updated daily</td></tr>
+      <tr><td class="fname">balance_updated_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.tax_remittance</span><div class="meta"><span class="build-badge b11">Build 11</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">jurisdiction</td><td><span class="type-pill t-char">Char(100)</span></td><td>e.g. "California", "San Francisco"</td></tr>
+      <tr><td class="fname">period_start</td><td><span class="type-pill t-dt">Datetime</span></td><td>First day of the tax period</td></tr>
+      <tr><td class="fname">period_end</td><td><span class="type-pill t-dt">Datetime</span></td><td>Last day of the tax period</td></tr>
+      <tr><td class="fname">collected_amount</td><td><span class="type-pill t-mon">Monetary</span></td><td>Sum of order.tax for this jurisdiction + period</td></tr>
+      <tr><td class="fname">rate_source</td><td><span class="type-pill t-sel">Selection</span></td><td>avalara | taxjar</td></tr>
+      <tr><td class="fname">report_url</td><td><span class="type-pill t-char">Char(500)</span></td><td>R2 URL of generated CSV report</td></tr>
+      <tr><td class="fname">filed_at</td><td><span class="type-pill t-dt">Datetime</span></td><td>Set by Manager when manually marking as filed</td></tr>
+      <tr><td class="fname">status</td><td><span class="type-pill t-sel">Selection</span></td><td>pending | report_ready | filed</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── CUSTOMERS ── -->
+<div class="domain" id="customers">
+  <div class="domain-hdr"><span class="domain-icon">👥</span><h2>Customers</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.customer</span><div class="meta"><span class="build-badge b12">Build 12</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">email</td><td><span class="type-pill t-char">Char(255)</span></td><td>Primary key for de-duplication (with phone)</td></tr>
+      <tr><td class="fname">phone</td><td><span class="type-pill t-char">Char(20)</span></td><td>E.164 format; primary key for de-duplication</td></tr>
+      <tr><td class="fname">name</td><td><span class="type-pill t-char">Char(255)</span></td><td></td></tr>
+      <tr><td class="fname">dob</td><td><span class="type-pill t-dt">Datetime</span></td><td>Date of birth; used for birthday reward</td></tr>
+      <tr><td class="fname">dietary_restrictions</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Customer-declared restrictions</td></tr>
+      <tr><td class="fname">total_visits</td><td><span class="type-pill t-int">Integer</span></td><td>Computed; increments on order close</td></tr>
+      <tr><td class="fname">total_spend</td><td><span class="type-pill t-mon">Monetary</span></td><td>Computed; sum of all closed order totals</td></tr>
+      <tr><td class="fname">lifetime_value</td><td><span class="type-pill t-mon">Monetary</span></td><td>Projected LTV based on visit frequency and avg check</td></tr>
+      <tr><td class="fname">vip_flag</td><td><span class="type-pill t-bool">Boolean</span></td><td>Manual flag or auto-set above spend threshold</td></tr>
+      <tr><td class="fname">churn_risk_score</td><td><span class="type-pill t-float">Float</span></td><td>0.0–1.0; computed by ML model (Build 13)</td></tr>
+      <tr><td class="fname">sms_consent</td><td><span class="type-pill t-bool">Boolean</span></td><td>TCPA opt-in; required before any Twilio SMS</td></tr>
+      <tr><td class="fname">email_consent</td><td><span class="type-pill t-bool">Boolean</span></td><td>CAN-SPAM opt-in</td></tr>
+    </table>
+    <div class="rels">Relations: <span class="rel-link">restauro.review</span>, <span class="rel-link">restauro.nps_survey</span>, <span class="rel-link">restauro.loyalty_transaction</span>, <span class="rel-link">restauro.reservation</span></div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.review</span><div class="meta"><span class="build-badge b12">Build 12</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname">source</td><td><span class="type-pill t-sel">Selection</span></td><td>google | yelp | tripadvisor (Build 13)</td></tr>
+      <tr><td class="fname">external_id</td><td><span class="type-pill t-char">Char(255)</span></td><td>Platform's review ID; unique per source</td></tr>
+      <tr><td class="fname">rating</td><td><span class="type-pill t-float">Float</span></td><td>1.0–5.0</td></tr>
+      <tr><td class="fname">title</td><td><span class="type-pill t-char">Char(500)</span></td><td></td></tr>
+      <tr><td class="fname">body</td><td><span class="type-pill t-text">Text</span></td><td>Full review text</td></tr>
+      <tr><td class="fname">author</td><td><span class="type-pill t-char">Char(255)</span></td><td>Reviewer display name</td></tr>
+      <tr><td class="fname">posted_at</td><td><span class="type-pill t-dt">Datetime</span></td><td>Original posting timestamp from the platform</td></tr>
+      <tr><td class="fname">sentiment</td><td><span class="type-pill t-sel">Selection</span></td><td>positive | neutral | negative | mixed</td></tr>
+      <tr><td class="fname">topics_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>{topics, mentioned_dishes, mentioned_staff, key_phrases}</td></tr>
+      <tr><td class="fname">urgency_score</td><td><span class="type-pill t-float">Float</span></td><td>0.0–1.0; high for health/safety or ≤2 star</td></tr>
+      <tr><td class="fname">drafted_response</td><td><span class="type-pill t-text">Text</span></td><td>Claude-generated; Manager edits before publishing</td></tr>
+      <tr><td class="fname">published_response</td><td><span class="type-pill t-text">Text</span></td><td>Final text posted back to platform</td></tr>
+      <tr><td class="fname">responded_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.nps_survey · restauro.loyalty_program · restauro.loyalty_transaction · restauro.reservation · restauro.waitlist_entry</span><div class="meta"><span class="build-badge b12">Build 12</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Model · Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname">nps_survey.customer_id</td><td><span class="type-pill t-m2o">Many2one → restauro.customer</span></td><td></td></tr>
+      <tr><td class="fname">nps_survey.score</td><td><span class="type-pill t-int">Integer</span></td><td>0–10 NPS score</td></tr>
+      <tr><td class="fname">nps_survey.comment</td><td><span class="type-pill t-text">Text</span></td><td>Free-text response</td></tr>
+      <tr><td class="fname">nps_survey.server_id</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td>Server who served this customer</td></tr>
+      <tr><td class="fname">nps_survey.items_ordered_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Snapshot of items for correlation</td></tr>
+      <tr><td class="fname">loyalty_program.points_per_dollar</td><td><span class="type-pill t-float">Float</span></td><td>Default 1.0</td></tr>
+      <tr><td class="fname">loyalty_program.redemption_rules_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>[{threshold_pts, reward_dollars}]</td></tr>
+      <tr><td class="fname">loyalty_transaction.type</td><td><span class="type-pill t-sel">Selection</span></td><td>earn | redeem | expire | birthday_bonus</td></tr>
+      <tr><td class="fname">loyalty_transaction.points</td><td><span class="type-pill t-int">Integer</span></td><td>Positive for earn, negative for redeem</td></tr>
+      <tr><td class="fname">reservation.source</td><td><span class="type-pill t-sel">Selection</span></td><td>opentable | resy | direct | walk_in</td></tr>
+      <tr><td class="fname">reservation.status</td><td><span class="type-pill t-sel">Selection</span></td><td>confirmed | seated | cancelled | no_show</td></tr>
+      <tr><td class="fname">reservation.special_requests</td><td><span class="type-pill t-text">Text</span></td><td>Anniversary, allergies, high chair, etc.</td></tr>
+      <tr><td class="fname">waitlist_entry.notified_at</td><td><span class="type-pill t-dt">Datetime</span></td><td>When SMS "table ready" was sent</td></tr>
+      <tr><td class="fname">waitlist_entry.seated_at</td><td><span class="type-pill t-dt">Datetime</span></td><td></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── AI & ANALYTICS ── -->
+<div class="domain" id="ai">
+  <div class="domain-hdr"><span class="domain-icon">🤖</span><h2>AI &amp; Analytics</h2></div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_performance_snapshot</span><div class="meta"><span class="build-badge b13">Build 13</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname pk">id</td><td><span class="type-pill t-int">Integer PK</span></td><td></td></tr>
+      <tr><td class="fname fk">menu_item_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_item</span></td><td></td></tr>
+      <tr><td class="fname">week_start</td><td><span class="type-pill t-dt">Datetime</span></td><td>Monday of the snapshot week</td></tr>
+      <tr><td class="fname">units_sold</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">contribution_margin</td><td><span class="type-pill t-mon">Monetary</span></td><td>price − food_cost per item</td></tr>
+      <tr><td class="fname">quadrant</td><td><span class="type-pill t-sel">Selection</span></td><td>star | plow_horse | puzzle | dog</td></tr>
+      <tr><td class="fname">reorder_rate</td><td><span class="type-pill t-float">Float</span></td><td>% of returning customers who re-order this item</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.menu_combo_insight · restauro.anomaly · restauro.ai_digest · restauro.ai_query_log</span><div class="meta"><span class="build-badge b13">Build 13</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Model · Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname">menu_combo_insight.item_a_id / item_b_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_item</span></td><td>Frequently ordered together</td></tr>
+      <tr><td class="fname">menu_combo_insight.support</td><td><span class="type-pill t-float">Float</span></td><td>% of all orders containing both items</td></tr>
+      <tr><td class="fname">menu_combo_insight.confidence</td><td><span class="type-pill t-float">Float</span></td><td>P(B|A) — if customer orders A, prob they also order B</td></tr>
+      <tr><td class="fname">menu_combo_insight.lift</td><td><span class="type-pill t-float">Float</span></td><td>Ratio of observed to expected co-occurrence; &gt;1 = meaningful</td></tr>
+      <tr><td class="fname">anomaly.type</td><td><span class="type-pill t-sel">Selection</span></td><td>revenue_drop | food_cost_spike | void_spike | ingredient_spike | review_cluster</td></tr>
+      <tr><td class="fname">anomaly.severity</td><td><span class="type-pill t-sel">Selection</span></td><td>low | medium | high | critical</td></tr>
+      <tr><td class="fname">anomaly.claude_explanation</td><td><span class="type-pill t-text">Text</span></td><td>Plain-English explanation generated by Claude</td></tr>
+      <tr><td class="fname">anomaly.acknowledged_by</td><td><span class="type-pill t-m2o">Many2one → res.users</span></td><td>Null until Owner/Manager acknowledges</td></tr>
+      <tr><td class="fname">ai_digest.week_start</td><td><span class="type-pill t-dt">Datetime</span></td><td>Monday the digest covers</td></tr>
+      <tr><td class="fname">ai_digest.content_md</td><td><span class="type-pill t-text">Text</span></td><td>Full markdown digest from Claude (400–600 words)</td></tr>
+      <tr><td class="fname">ai_digest.delivered_email</td><td><span class="type-pill t-bool">Boolean</span></td><td></td></tr>
+      <tr><td class="fname">ai_query_log.question_text</td><td><span class="type-pill t-text">Text</span></td><td>Owner's natural language question</td></tr>
+      <tr><td class="fname">ai_query_log.query_plan_json</td><td><span class="type-pill t-json">Text (JSON)</span></td><td>Claude's generated query plan (SQL or Odoo API calls)</td></tr>
+      <tr><td class="fname">ai_query_log.answer_text</td><td><span class="type-pill t-text">Text</span></td><td>Plain-English answer returned to user</td></tr>
+      <tr><td class="fname">ai_query_log.latency_ms</td><td><span class="type-pill t-int">Integer</span></td><td>End-to-end response time</td></tr>
+    </table>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">restauro.recipe · restauro.recipe_step</span><div class="meta"><span class="build-badge b13">Build 13</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td class="fname fk">recipe.menu_item_id</td><td><span class="type-pill t-m2o">Many2one → restauro.menu_item</span></td><td>One recipe per menu item</td></tr>
+      <tr><td class="fname">recipe.yield_qty</td><td><span class="type-pill t-float">Float</span></td><td>Number of portions this recipe produces</td></tr>
+      <tr><td class="fname">recipe.yield_unit</td><td><span class="type-pill t-char">Char(20)</span></td><td></td></tr>
+      <tr><td class="fname">recipe.prep_time_min</td><td><span class="type-pill t-int">Integer</span></td><td>Minutes of active preparation</td></tr>
+      <tr><td class="fname">recipe.cook_time_min</td><td><span class="type-pill t-int">Integer</span></td><td></td></tr>
+      <tr><td class="fname">recipe.plating_notes</td><td><span class="type-pill t-text">Text</span></td><td>Chef-entered plating and presentation notes</td></tr>
+      <tr><td class="fname">recipe_step.step_number</td><td><span class="type-pill t-int">Integer</span></td><td>Ordered step sequence</td></tr>
+      <tr><td class="fname">recipe_step.instruction</td><td><span class="type-pill t-text">Text</span></td><td>Full instruction text for this step</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── ODOO STANDARD MODELS ── -->
+<div class="domain" id="odoo-std">
+  <div class="domain-hdr"><span class="domain-icon">⚙️</span><h2>Odoo Standard Models Used</h2></div>
+  <div class="tbl-card">
+    <div class="tbl-card-hdr"><span class="model-name">Odoo ORM models referenced by restauro.* models</span><div class="meta"><span class="odoo-badge">Odoo 17</span></div></div>
+    <table class="field-tbl">
+      <tr><th>Model</th><th>Used for</th><th>Key fields referenced</th></tr>
+      <tr><td class="fname">res.users</td><td>All user/staff references</td><td>id, name, login, groups_id</td></tr>
+      <tr><td class="fname">res.partner</td><td>Vendors, customers (linked)</td><td>id, name, email, phone, supplier_rank</td></tr>
+      <tr><td class="fname">res.currency</td><td>Monetary fields</td><td>id, name, symbol, rate</td></tr>
+      <tr><td class="fname">product.product</td><td>All ingredients and supplies</td><td>id, name, standard_price, uom_id, barcode, ai_generated (custom field)</td></tr>
+      <tr><td class="fname">product.supplierinfo</td><td>Vendor–product pricing</td><td>product_id, partner_id, price, min_qty, delay (lead time)</td></tr>
+      <tr><td class="fname">purchase.order</td><td>POs generated by AI agents</td><td>id, partner_id, date_order, state, amount_total</td></tr>
+      <tr><td class="fname">purchase.order.line</td><td>Individual PO line items</td><td>order_id, product_id, product_qty, price_unit, qty_received</td></tr>
+      <tr><td class="fname">account.move</td><td>Vendor Bills and Journal Entries</td><td>id, move_type, partner_id, amount_total, state, payment_state</td></tr>
+      <tr><td class="fname">stock.picking</td><td>Odoo inventory receipt (confirmed by receiving_session)</td><td>id, partner_id, state, scheduled_date</td></tr>
+      <tr><td class="fname">stock.move.line</td><td>Individual stock movements</td><td>picking_id, product_id, qty_done, lot_id</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── CONVENTIONS ── -->
+<div class="domain" id="conventions">
+  <div class="domain-hdr"><span class="domain-icon">📐</span><h2>Conventions</h2></div>
+  <div class="tbl-card">
+    <table class="field-tbl">
+      <tr><th>Convention</th><th>Rule</th></tr>
+      <tr><td><strong>Multi-tenancy</strong></td><td>Every <code>restauro.*</code> model has <code>tenant_id</code> and <code>restaurant_id</code>. All ORM queries use <code>domain=[('restaurant_id','=',restaurant_id)]</code>. FastAPI extracts both from JWT before any query.</td></tr>
+      <tr><td><strong>Soft delete</strong></td><td>Models use <code>active = Boolean (default True)</code>. Set to False instead of deleting. Odoo's <code>active</code> field is automatically filtered by ORM.</td></tr>
+      <tr><td><strong>JSON fields</strong></td><td>All <code>*_json</code> columns store valid JSON. FastAPI validators ensure schema before write. Never store arbitrary blobs.</td></tr>
+      <tr><td><strong>Monetary fields</strong></td><td>Always paired with a <code>currency_id</code> (inherited from restaurant). Stored as float; displayed via Odoo's monetary widget with currency symbol.</td></tr>
+      <tr><td><strong>AI-generated records</strong></td><td>Any <code>product.product</code> created by BOMExtractorAgent has a custom <code>ai_generated = True</code> boolean. Chef must confirm these before they're used in procurement.</td></tr>
+      <tr><td><strong>Timestamp fields</strong></td><td>All timestamps are UTC in the database. FastAPI converts to restaurant's timezone for API responses using the <code>restaurant.timezone</code> field.</td></tr>
+      <tr><td><strong>Encrypted fields</strong></td><td>Fields ending in <code>_encrypted</code> (e.g., <code>plaid_access_token_encrypted</code>) are encrypted at column level via AWS KMS before storage. Never appear in logs or API responses.</td></tr>
+    </table>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// Highlight active sidebar link on scroll
+const sections = document.querySelectorAll('.domain');
+const links = document.querySelectorAll('.sidebar a');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#'+e.target.id));
+    }
+  });
+},{threshold:0.2});
+sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Adds a "Supplier Info" notebook page to the standard partner form -->
+    <record id="view_partner_form_restauro" model="ir.ui.view">
+        <field name="name">res.partner.form.restauro</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page string="Supplier Info" name="restauro_supplier">
+                    <group>
+                        <group>
+                            <field name="is_food_supplier"/>
+                            <field name="is_supply_vendor"/>
+                            <field name="supplier_category"/>
+                            <field name="api_integration_type"/>
+                        </group>
+                        <group>
+                            <field name="average_lead_time_days"/>
+                            <field name="delivery_schedule"/>
+                            <field name="minimum_order_value"/>
+                        </group>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+
+    <record id="action_restauro_supplier" model="ir.actions.act_window">
+        <field name="name">Suppliers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('is_food_supplier', '=', True)]</field>
+        <field name="context">{'default_is_food_supplier': True}</field>
+    </record>
+
+</odoo>
+

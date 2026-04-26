@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restauro — System Design Document</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-dark: #1e3a8a;
+      --accent: #f59e0b;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+    /* ── Header ── */
+    .hdr {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #fff; padding: 64px 40px 48px; text-align: center;
+    }
+    .hdr h1 { font-size: 3.2rem; font-weight: 900; letter-spacing: -0.03em; }
+    .hdr .tagline { font-size: 1.15rem; opacity: .75; margin: 8px 0 20px; }
+    .hdr .meta { font-size: .8rem; opacity: .5; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px; }
+    .pill {
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+      border-radius: 20px; padding: 4px 14px; font-size: .78rem; color: #fff;
+    }
+
+    /* ── Layout ── */
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px 100px; }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 32px 36px; margin: 40px 0;
+    }
+    .toc h2 { font-size: 1rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; }
+    .toc-col h3 { font-size: .85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+    .toc-col ul { list-style: none; margin-bottom: 20px; }
+    .toc-col ul li { margin-bottom: 3px; }
+    .toc-col ul li a { font-size: .9rem; color: var(--text); text-decoration: none; }
+    .toc-col ul li a:hover { color: var(--primary); text-decoration: underline; }
+
+    /* ── Section ── */
+    .section { margin: 60px 0; }
+    .sec-hdr {
+      display: flex; align-items: center; gap: 16px;
+      border-bottom: 2px solid var(--primary); padding-bottom: 14px; margin-bottom: 32px;
+    }
+    .sec-num {
+      background: var(--primary); color: #fff;
+      width: 46px; height: 46px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.15rem; flex-shrink: 0;
+    }
+    .sec-hdr h2 { font-size: 2rem; font-weight: 800; }
+
+    /* ── Subsection ── */
+    .sub { margin-bottom: 44px; }
+    .sub h3 {
+      font-size: 1.2rem; font-weight: 700; color: var(--primary-dark);
+      border-left: 4px solid var(--accent); padding-left: 12px; margin-bottom: 12px;
+    }
+    .sub p { color: var(--muted); font-size: .93rem; margin-bottom: 14px; max-width: 820px; }
+
+    /* ── Diagram card ── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 28px; margin-bottom: 20px; overflow-x: auto;
+    }
+    .card-label {
+      font-size: .72rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px;
+    }
+    .mermaid { text-align: center; max-width: 100%; overflow-x: auto; }
+    .mermaid svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    body { overflow-x: hidden; }
+    .section { overflow-x: hidden; }
+
+    /* ── Role grid ── */
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .role-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .role-card .badge {
+      display: inline-block; padding: 2px 10px; border-radius: 20px;
+      font-size: .7rem; font-weight: 700; margin-bottom: 8px;
+    }
+    .role-card h4 { font-size: .95rem; font-weight: 700; margin-bottom: 6px; }
+    .role-card ul { list-style: none; }
+    .role-card ul li { font-size: .8rem; color: var(--muted); padding: 1px 0; }
+    .role-card ul li::before { content: "› "; color: var(--primary); font-weight: 700; }
+    .b-owner { background: #fef3c7; color: #92400e; }
+    .b-mgr   { background: #dbeafe; color: #1e40af; }
+    .b-chef  { background: #d1fae5; color: #065f46; }
+    .b-staff { background: #ede9fe; color: #5b21b6; }
+    .b-cust  { background: #fce7f3; color: #9d174d; }
+
+    /* ── Build timeline ── */
+    .builds { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 28px; }
+    .bcard { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .bcard .bnum { font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .bcard h4 { font-size: .88rem; font-weight: 700; margin: 4px 0 3px; }
+    .bcard p { font-size: .75rem; color: var(--muted); }
+
+    /* ── SaaS tenant banner ── */
+    .saas-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff; border-radius: 14px; padding: 28px 36px;
+      margin: 32px 0; display: flex; gap: 24px; align-items: flex-start;
+    }
+    .saas-banner .icon { font-size: 2.4rem; flex-shrink: 0; }
+    .saas-banner h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 6px; }
+    .saas-banner p { font-size: .88rem; opacity: .8; margin: 0; }
+    .saas-hierarchy {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .saas-hierarchy .node {
+      background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25);
+      border-radius: 8px; padding: 6px 14px; font-size: .82rem; font-weight: 700;
+    }
+    .saas-hierarchy .arrow { font-size: 1.1rem; opacity: .5; }
+
+    /* ── Integration table ── */
+    table.int-tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    table.int-tbl th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    table.int-tbl td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    table.int-tbl tr:last-child td { border-bottom: none; }
+    table.int-tbl .tag { background: #dbeafe; color: #1e40af; border-radius: 4px; padding: 1px 7px; font-size: .72rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════
+     HEADER
+═════════════════════════════════════════════════ -->
+<div class="hdr">
+  <h1>Restauro</h1>
+  <p class="tagline">AI-Assisted Restaurant Management Platform — System Design Document</p>
+  <p class="meta">Generated April 2026 · Covers Builds 0 – 5</p>
+  <div class="pill-row">
+    <span class="pill">Odoo 17 ERP</span>
+    <span class="pill">FastAPI</span>
+    <span class="pill">React PWA</span>
+    <span class="pill">React Native POS + KDS</span>
+    <span class="pill">Claude AI</span>
+    <span class="pill">PostgreSQL 15</span>
+    <span class="pill">Redis 7</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ════════════════════════════════════════════════
+     TABLE OF CONTENTS
+═════════════════════════════════════════════════ -->
+<div class="toc">
+  <h2>Contents</h2>
+  <div class="toc-grid">
+    <div class="toc-col">
+      <h3>1 · UI Screen Flows</h3>
+      <ul>
+        <li><a href="#pwa-flow">Web PWA (Management Dashboard)</a></li>
+        <li><a href="#pos-flow">Mobile POS</a></li>
+        <li><a href="#kds-flow">Kitchen Display System (KDS)</a></li>
+        <li><a href="#qr-flow">Public QR Menu</a></li>
+        <li><a href="#onboarding-flow">SaaS Tenant Onboarding</a></li>
+      </ul>
+    </div>
+    <div class="toc-col">
+      <h3>2 · User Workflows</h3>
+      <ul>
+        <li><a href="#wf-owner">Owner</a></li>
+        <li><a href="#wf-manager">Manager</a></li>
+        <li><a href="#wf-chef">Chef</a></li>
+        <li><a href="#wf-staff">Server / Staff</a></li>
+        <li><a href="#wf-customer">Customer (QR + Loyalty)</a></li>
+      </ul>
+    </div>
+    <div class="toc-col">
+      <h3>3 · Database Schema</h3>
+      <ul>
+        <li><a href="#db-tenant">Tenant &amp; RBAC (SaaS root)</a></li>
+        <li><a href="#db-core">Core &amp; Inventory</a></li>
+        <li><a href="#db-menu">Menu &amp; Recipe</a></li>
+        <li><a href="#db-pos">POS &amp; Operations</a></li>
+        <li><a href="#db-fin">Financials</a></li>
+        <li><a href="#db-cx">CX &amp; Analytics</a></li>
+      </ul>
+    </div>
+    <div class="toc-col">
+      <h3>4 · Architecture</h3>
+      <ul>
+        <li><a href="#arch-l1"><strong>L1 — System Context</strong> (all actors + external systems)</a></li>
+        <li><a href="#arch-l2"><strong>L2 — Container Diagram</strong> (internal services + data flows)</a></li>
+        <li><a href="#arch-l3"><strong>L3 — Component Diagram</strong> (FastAPI internals + Odoo module)</a></li>
+        <li><a href="#arch-solution">Solution Architecture Overview</a></li>
+        <li><a href="#arch-stack">Technology Stack</a></li>
+        <li><a href="#arch-order">Order Processing Data Flow</a></li>
+        <li><a href="#arch-ai">AI &amp; Integration Map</a></li>
+        <li><a href="#arch-multitenant">Multi-Tenant Isolation &amp; RBAC</a></li>
+      </ul>
+      <h3>5 · Security</h3>
+      <ul>
+        <li><a href="#sec-layers">Defense-in-Depth Layers</a></li>
+        <li><a href="#sec-authn">AuthN / AuthZ Flow</a></li>
+        <li><a href="#sec-data">Data Classification &amp; Protection</a></li>
+        <li><a href="#sec-compliance">PCI DSS · GDPR · SOC 2</a></li>
+        <li><a href="#sec-cicd">Secure CI/CD Pipeline</a></li>
+        <li><a href="#sec-threats">Threat Model</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SAAS TENANT BANNER
+═════════════════════════════════════════════════ -->
+<div class="saas-banner">
+  <div class="icon">🏢</div>
+  <div>
+    <h3>SaaS Multi-Tenant Platform</h3>
+    <p>Restauro onboards multiple restaurant chains, each with one or more locations. Every data model, API call, and dashboard is scoped to this two-level tenant hierarchy. Data is fully isolated between chains at the database level via Row-Level Security (RLS) and application-level tenant middleware.</p>
+    <div class="saas-hierarchy">
+      <div class="node">🌐 Restauro Platform</div>
+      <div class="arrow">→</div>
+      <div class="node">🏷️ Tenant (Chain / Brand)</div>
+      <div class="arrow">→</div>
+      <div class="node">📍 Restaurant (Location)</div>
+      <div class="arrow">→</div>
+      <div class="node">📋 All Operational Data</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SECTION 1 — UI SCREEN FLOWS
+═════════════════════════════════════════════════ -->
+<div class="section" id="ui-screens">
+  <div class="sec-hdr">
+    <div class="sec-num">1</div>
+    <h2>UI Screen Flows</h2>
+  </div>
+
+  <div class="builds">
+    <div class="bcard"><div class="bnum">Build 1</div><h4>Odoo Native UI</h4><p>Inventory, suppliers, POs, waste log</p></div>
+    <div class="bcard"><div class="bnum">Build 2</div><h4>React PWA Shell</h4><p>Login, menu editor, recipe builder, AI suggestions</p></div>
+    <div class="bcard"><div class="bnum">Build 3</div><h4>React Native</h4><p>POS floor plan, order entry, KDS, payments</p></div>
+    <div class="bcard"><div class="bnum">Build 4</div><h4>Financial Dashboard</h4><p>P&amp;L, cash flow, payroll, invoice inbox</p></div>
+    <div class="bcard"><div class="bnum">Build 5</div><h4>CX &amp; AI Layer</h4><p>Reviews, reservations, loyalty, AI digest, Ask Restauro</p></div>
+  </div>
+
+  <!-- 1a PWA -->
+  <div class="sub" id="pwa-flow">
+    <h3>1.1 · Web PWA — Management Dashboard Screen Flow</h3>
+    <p>Role-gated navigation. Owners see the full financial + AI layer; Managers handle operations; Chefs work in the menu &amp; recipe area.</p>
+    <div class="card">
+      <div class="card-label">Figure 1.1 — PWA Screen Flow (all roles)</div>
+      <div class="mermaid">
+flowchart TD
+    Login[/"🔐 Login"/] --> Auth{Authenticate\nvia Odoo}
+    Auth -->|Owner| OD["Executive\nDashboard"]
+    Auth -->|Manager| MD["Operations\nDashboard"]
+    Auth -->|Chef| CD["Recipe &amp;\nMenu Home"]
+
+    OD --> OD1["📊 P&L Report"]
+    OD --> OD2["💵 Cash Flow\nProjection"]
+    OD --> OD3["🤖 AI Weekly\nDigest"]
+    OD --> OD4["💬 Ask Restauro\n(NL Query)"]
+    OD --> OD5["⭐ Review Inbox"]
+    OD --> OD6["🔔 Alert Feed"]
+    OD --> OD7["✅ Approve\nInvoices / POs"]
+
+    MD --> MD1["🗺️ Floor Plan\nEditor"]
+    MD --> MD2["📦 Purchase\nOrders"]
+    MD --> MD3["🧾 Invoice\nInbox + OCR"]
+    MD --> MD4["👥 Payroll\nDashboard"]
+    MD --> MD5["📈 Sales\nReports"]
+    MD --> MD6["🕐 Shift\nReports"]
+    MD --> MD7["🧑‍🤝‍🧑 Customer\nProfiles"]
+    MD --> MD8["📅 Reservation\nCalendar"]
+
+    CD --> CD1["📋 Menu\nVersions"]
+    CD --> CD2["✏️ Recipe\nEditor"]
+    CD --> CD3["✨ AI Suggest\nDish"]
+    CD --> CD4["📦 Inventory\nView"]
+
+    CD1 --> CD1a["Menu\nItems"]
+    CD1 --> CD1b["QR Code\nGenerator"]
+    CD1a --> CD2
+    CD2 --> CD3
+
+    MD2 --> POR["📥 Goods\nReceiving"]
+    MD3 --> IA["Invoice\nApproval Flow"]
+    OD5 --> RDraft["Draft AI\nResponse"]
+    RDraft --> RPub["Publish to\nGoogle/Yelp/TA"]
+
+    style Login fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style OD fill:#fef3c7,stroke:#f59e0b
+    style MD fill:#dbeafe,stroke:#3b82f6
+    style CD fill:#d1fae5,stroke:#10b981
+      </div>
+    </div>
+  </div>
+
+  <!-- 1b POS -->
+  <div class="sub" id="pos-flow">
+    <h3>1.2 · React Native POS — Screen Flow</h3>
+    <p>Tablet-first offline-capable application. Staff select POS or KDS mode on login. Orders flow from table seating through kitchen to payment.</p>
+    <div class="card">
+      <div class="card-label">Figure 1.2 — Mobile POS Screen Flow</div>
+      <div class="mermaid">
+flowchart TD
+    L[/"🔐 Login /\nMode Select"/] --> M{Device\nMode?}
+    M -->|POS| FP["🗺️ Floor Plan\n(Table Grid)"]
+    M -->|KDS| KDS["📟 KDS\nDashboard"]
+
+    FP --> TS{Tap Table}
+    TS -->|Available| GC["👥 Set Guest\nCount"]
+    TS -->|Active Order| OV["📋 View /\nEdit Order"]
+
+    GC --> MB["🍽️ Menu Browser\n(Categories)"]
+    MB --> IS["Item Detail"]
+    IS --> MP["⚙️ Modifier\nPopup"]
+    MP --> RO["🛒 Running\nOrder Pane"]
+    RO --> MB
+    RO --> SK["📤 Send to\nKitchen"]
+    RO --> OV
+
+    SK -.->|WebSocket| KDS
+
+    OV --> RB["🧾 Request\nBill"]
+    RB --> PS["💳 Payment\nScreen"]
+    PS --> TS2["% Tip\nSelection"]
+    TS2 --> PM{Payment\nMethod}
+    PM -->|Card| ST["💳 Stripe\nTerminal"]
+    PM -->|Cash| CA["💰 Cash +\nChange Due"]
+    PM -->|Split| SP["✂️ Split\nBill Config"]
+
+    ST & CA & SP --> RC["🧾 Receipt\nScreen"]
+    RC --> PR["🖨️ Print /\n📧 Email /\n📱 SMS"]
+    PR --> FP
+
+    style L fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style FP fill:#dbeafe,stroke:#3b82f6
+    style KDS fill:#fef3c7,stroke:#f59e0b
+    style PS fill:#d1fae5,stroke:#10b981
+      </div>
+    </div>
+  </div>
+
+  <!-- 1c KDS -->
+  <div class="sub" id="kds-flow">
+    <h3>1.3 · Kitchen Display System — Screen Flow</h3>
+    <p>Separate tablet in the kitchen. Receives real-time order pushes via WebSocket. Kitchen staff acknowledge, prepare, and mark items ready, triggering server notifications.</p>
+    <div class="card">
+      <div class="card-label">Figure 1.3 — KDS Screen Flow</div>
+      <div class="mermaid">
+flowchart LR
+    L[/"📟 KDS Login"/] --> KD["Order Cards\n(by Station / Course)"]
+
+    KD --> NC["🆕 New Order\nCard arrives"]
+    NC --> IP["▶️ Tap → Mark\nIn-Prep"]
+    IP --> RD["✅ Tap → Mark\nReady"]
+    RD --> SN["🔔 Server\nNotified on POS"]
+
+    KD --> AV["📊 'All Day'\nView\n(Aggregate qty)"]
+    KD --> OA["⏰ Overdue Alert\n(flashes red\nafter threshold)"]
+
+    SN --> SRV["Server marks\nitem Served\non POS"]
+    SRV --> INV["📦 Inventory\nDecrement\n(via FastAPI → Odoo)"]
+
+    style L fill:#f59e0b,color:#fff,stroke:#d97706
+    style KD fill:#fef3c7,stroke:#f59e0b
+    style INV fill:#d1fae5,stroke:#10b981
+      </div>
+    </div>
+  </div>
+
+  <!-- 1d QR Menu -->
+  <div class="sub" id="qr-flow">
+    <h3>1.4 · Public QR Menu — Screen Flow</h3>
+    <p>Server-rendered FastAPI endpoint. No login required. Customers browse the active menu, view nutrition + allergen info, and optionally like items or join the loyalty program.</p>
+    <div class="card">
+      <div class="card-label">Figure 1.4 — Public QR Menu Screen Flow</div>
+      <div class="mermaid">
+flowchart TD
+    QR["📱 Customer scans\nQR code at table"] --> ML["Menu Landing Page\n(Active version,\nmobile-optimised)"]
+    ML --> CAT["Browse by\nCategory"]
+    CAT --> ID["Item Detail\n(photo, price,\nallergens, macros)"]
+    ID --> LK["❤️ Like Item\n(anonymous)"]
+    ID --> CAT
+
+    ML --> LOY["💎 Join Loyalty\nProgram\n(email / phone)"]
+    LOY --> LP["Loyalty\nProfile Created\nin Odoo"]
+
+    LK --> LC["Like count stored\nin restauro.menu_item_like"]
+
+    style QR fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style ML fill:#dbeafe,stroke:#3b82f6
+      </div>
+    </div>
+    <!-- 1e Onboarding -->
+  <div class="sub" id="onboarding-flow">
+    <h3>1.5 · SaaS Onboarding — New Tenant Screen Flow</h3>
+    <p>A new restaurant chain signs up at the Restauro marketing site. The onboarding wizard provisions the tenant, creates the chain and first location, and invites the Owner — all before any operational data exists.</p>
+    <div class="card">
+      <div class="card-label">Figure 1.5 — Tenant Onboarding &amp; Provisioning Flow</div>
+      <div class="mermaid">
+flowchart TD
+    A[/"🌐 restauro.app/signup"/] --> B["Select Plan\n(Starter · Pro · Enterprise)"]
+    B --> C["Enter billing details\n(Stripe Checkout)"]
+    C --> D["Subscription created\nStripe webhook fires"]
+    D --> E["⚙️ Tenant auto-provisioned:\nslug, schema, Odoo company\nrestaurantname.restauro.app"]
+
+    E --> F["Chain Setup Wizard\n(Step 1 of 4)"]
+    F --> G["Brand details:\nname, logo, currency,\ndefault timezone"]
+    G --> H["Add first Location:\naddress, tax jurisdiction,\nphone, operating hours"]
+    H --> I["Invite Owner:\nemail → set password\n→ role=owner scoped to chain"]
+    I --> J{"Seed demo\ndata?"}
+    J -->|Yes| K["Load demo suppliers,\ningredients, sample menu,\ndemo users per role"]
+    J -->|No| L["Blank slate\n→ Start setup"]
+    K & L --> M["🎉 Dashboard ready\ntenant.restauro.app"]
+
+    M --> N["+ Add Location\n(same chain)"]
+    M --> O["Invite Manager /\nChef / Staff\n(per location)"]
+    M --> P["📦 Upgrade plan\n(more locations / features)"]
+    M --> Q["🏷️ Add another Brand\n(enterprise multi-brand\nunder same billing)"]
+
+    style A fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style E fill:#d1fae5,stroke:#10b981
+    style M fill:#fef3c7,stroke:#f59e0b
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SECTION 2 — USER WORKFLOWS
+═════════════════════════════════════════════════ -->
+<div class="section" id="user-workflows">
+  <div class="sec-hdr">
+    <div class="sec-num">2</div>
+    <h2>User Workflows</h2>
+  </div>
+
+  <div class="role-grid">
+    <div class="role-card">
+      <span class="badge b-owner">Owner</span>
+      <h4>Full Access</h4>
+      <ul>
+        <li>Executive dashboard &amp; AI digest</li>
+        <li>P&L, cash flow, tax</li>
+        <li>Approve invoices / POs &gt;$500</li>
+        <li>Ask Restauro (NL query)</li>
+        <li>Respond to reviews</li>
+      </ul>
+    </div>
+    <div class="role-card">
+      <span class="badge b-mgr">Manager</span>
+      <h4>Operations</h4>
+      <ul>
+        <li>Floor plan &amp; table management</li>
+        <li>Approve POs ≤ $500</li>
+        <li>Invoice inbox &amp; approval</li>
+        <li>Payroll preview &amp; submission</li>
+        <li>Shift &amp; sales reports</li>
+      </ul>
+    </div>
+    <div class="role-card">
+      <span class="badge b-chef">Chef</span>
+      <h4>Menu &amp; Kitchen</h4>
+      <ul>
+        <li>Recipe creation &amp; editing</li>
+        <li>Food cost % monitoring</li>
+        <li>AI recipe suggestions</li>
+        <li>Submit purchase requests</li>
+        <li>View inventory &amp; PAR alerts</li>
+      </ul>
+    </div>
+    <div class="role-card">
+      <span class="badge b-staff">Staff / Server</span>
+      <h4>POS + Clock In/Out</h4>
+      <ul>
+        <li>Open / close shift</li>
+        <li>Floor plan → order entry</li>
+        <li>Send to kitchen</li>
+        <li>Process payments</li>
+        <li>View own shift report</li>
+      </ul>
+    </div>
+    <div class="role-card">
+      <span class="badge b-cust">Customer</span>
+      <h4>Self-Service</h4>
+      <ul>
+        <li>Browse QR menu</li>
+        <li>Like / save items</li>
+        <li>Loyalty enrol &amp; redeem</li>
+        <li>NPS survey response</li>
+        <li>Reservation (via OpenTable/Resy)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2a Owner -->
+  <div class="sub" id="wf-owner">
+    <h3>2.1 · Owner Workflow</h3>
+    <div class="card">
+      <div class="card-label">Figure 2.1 — Owner Day-to-Day Workflow</div>
+      <div class="mermaid">
+flowchart LR
+    Start([Owner logs in]) --> ED["Executive\nDashboard"]
+    ED --> A1["Read Monday\nAI Digest"]
+    ED --> A2["Review alert\nfeed"]
+    ED --> A3["Check cash\nposition"]
+    ED --> A4["Respond to\nnegative reviews"]
+    ED --> A5["Approve invoices\namp POs over 500"]
+    ED --> A6["Ask Restauro:\nNL business query"]
+
+    A2 --> B1{"Critical\nalert?"}
+    B1 -->|Yes| B2["Investigate\n→ take action"]
+    B1 -->|No| A3
+
+    A3 --> C1{"Cash below\nthreshold?"}
+    C1 -->|Yes| C2["Review cash\nflow projection\n→ defer payments"]
+    C1 -->|No| A4
+
+    A6 --> D1["Query executes\nagainst analytics\nreplica (read-only)"]
+    D1 --> D2["Plain-English\nanswer + chart"]
+
+    style Start fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style ED fill:#fef3c7,stroke:#f59e0b
+      </div>
+    </div>
+  </div>
+
+  <!-- 2b Manager -->
+  <div class="sub" id="wf-manager">
+    <h3>2.2 · Manager Workflow</h3>
+    <div class="card">
+      <div class="card-label">Figure 2.2 — Manager Day-to-Day Workflow</div>
+      <div class="mermaid">
+flowchart TD
+    Start([Manager logs in]) --> OD["Operations\nDashboard"]
+
+    OD --> M1["Review\nshift open"]
+    OD --> M2["Approve\npending POs"]
+    OD --> M3["Review invoice\ninbox"]
+    OD --> M4["Check\nfloor plan"]
+    OD --> M5["View sales /\nshift reports"]
+    OD --> M6["Manage\nreservations"]
+
+    M1 --> S1["Count opening\ncash → assign\nservers to tables"]
+    M2 --> S2{"PO value?"}
+    S2 -->|"≤ $500"| S2a["Approve directly"]
+    S2 -->|"> $500"| S2b["Escalate to\nOwner"]
+
+    M3 --> I1["Review OCR\nextraction"]
+    I1 --> I2["Match to PO"]
+    I2 --> I3{"Match OK?"}
+    I3 -->|Yes| I4["Approve bill\nin Odoo"]
+    I3 -->|No| I5["Flag discrepancy\n→ contact vendor"]
+
+    M5 --> R1["Void / comp\nsummary"]
+    R1 --> R2["Identify\ntrends"]
+
+    style Start fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style OD fill:#dbeafe,stroke:#3b82f6
+      </div>
+    </div>
+  </div>
+
+  <!-- 2c Chef -->
+  <div class="sub" id="wf-chef">
+    <h3>2.3 · Chef Workflow</h3>
+    <div class="card">
+      <div class="card-label">Figure 2.3 — Chef Day-to-Day Workflow</div>
+      <div class="mermaid">
+flowchart TD
+    Start([Chef logs in]) --> CH["Recipe &amp;\nMenu Home"]
+
+    CH --> C1["Check PAR\nalerts /\nexpiry alerts"]
+    CH --> C2["Browse /\nedit recipes"]
+    CH --> C3["Request AI\nrecipe suggestion"]
+    CH --> C4["Submit PO\nrequest"]
+    CH --> C5["Update menu\nversion"]
+
+    C1 --> P1{"Below PAR?"}
+    P1 -->|Yes| C4
+    P1 -->|No| C2
+
+    C2 --> R1["Open recipe\neditor"]
+    R1 --> R2["Add / adjust\ningredients"]
+    R2 --> R3["Food cost %\nupdates live"]
+    R3 --> R4{"Cost over\ntarget?"}
+    R4 -->|Yes| C3
+    R4 -->|No| R5["Save recipe"]
+
+    C3 --> AI1["Select constraints\n(cuisine, cost %, allergens,\noverstock ingredients)"]
+    AI1 --> AI2["Claude returns\n3+ recipe suggestions\nwith food cost estimate"]
+    AI2 --> AI3["Chef selects\n→ creates as recipe"]
+    AI3 --> R5
+
+    C4 --> PO1["Draft PO\n→ Submit for\nManager approval"]
+
+    C5 --> MV1["Clone /\nschedule /\nactivate version"]
+    MV1 --> MV2["Generate\nQR code"]
+
+    style Start fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style CH fill:#d1fae5,stroke:#10b981
+    style AI2 fill:#ede9fe,stroke:#7c3aed
+      </div>
+    </div>
+  </div>
+
+  <!-- 2d Staff/Server -->
+  <div class="sub" id="wf-staff">
+    <h3>2.4 · Server / Staff Workflow</h3>
+    <div class="card">
+      <div class="card-label">Figure 2.4 — Server Shift Workflow (POS)</div>
+      <div class="mermaid">
+flowchart TD
+    Start([Staff logs into POS]) --> SO["Open Shift\n(count opening cash)"]
+    SO --> FP["Floor Plan\nView"]
+
+    FP --> T1["Tap available\ntable"]
+    T1 --> GC["Enter guest\ncount"]
+    GC --> OE["Order Entry:\nMenu Browser"]
+    OE --> AI["Add item +\nselect modifiers"]
+    AI --> RO["Running Order\nPane"]
+    RO --> More{More\nitems?}
+    More -->|Yes| OE
+    More -->|No| SK["Send to\nKitchen"]
+
+    SK --> W["Wait for\nKDS 'Ready'\nnotification"]
+    W --> SRV["Mark item\nServed → inventory\ndecremented"]
+    SRV --> BO{Another\nround?}
+    BO -->|Yes| OE
+    BO -->|No| RB["Customer\nRequests Bill"]
+
+    RB --> PAY["Payment\nScreen + Tip"]
+    PAY --> RCP["Print / Email\nReceipt"]
+    RCP --> CLN["Mark table\nDirty → reset"]
+    CLN --> FP
+
+    FP --> SC["Close Shift\n(count closing cash)"]
+    SC --> SR["Shift Report\n(sales, tips, voids)"]
+
+    style Start fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style FP fill:#ede9fe,stroke:#7c3aed
+    style SK fill:#fef3c7,stroke:#f59e0b
+      </div>
+    </div>
+  </div>
+
+  <!-- 2e Customer -->
+  <div class="sub" id="wf-customer">
+    <h3>2.5 · Customer Workflow</h3>
+    <div class="card">
+      <div class="card-label">Figure 2.5 — Customer Journey (QR Menu + Loyalty + NPS)</div>
+      <div class="mermaid">
+flowchart LR
+    A([Customer\narrives]) --> B{Reservation?}
+    B -->|Yes| C["Host confirms\ntable from\nreservation calendar"]
+    B -->|Walk-in| D["Join waitlist\n→ SMS when\ntable ready"]
+    C & D --> E["Seated at\ntable"]
+
+    E --> QR["Scans QR\ncode"]
+    QR --> ML["Browse Active\nMenu"]
+    ML --> LK["Like favourite\nitems"]
+    ML --> LOY{"Already\nloyalty\nmember?"}
+    LOY -->|No| LE["Enrol with\nemail / phone"]
+    LOY -->|Yes| LR["Points shown\non receipt"]
+    LE --> LR
+
+    E --> ORD["Orders via\nServer (POS)"]
+    ORD --> PAY["Pays bill\n(card / cash / split)"]
+    PAY --> RPT["Receives digital\nreceipt"]
+    PAY --> PTS["Loyalty points\naccrue automatically"]
+
+    RPT --> NPS["NPS survey sent\nvia SMS / email\n2h after meal"]
+    NPS --> NS{Score?}
+    NS -->|"9-10 Promoter"| P1["Positive review\nencouraged"]
+    NS -->|"7-8 Passive"| P2["No immediate\naction"]
+    NS -->|"0-6 Detractor"| P3["Manager follow-up\nworkflow triggered"]
+
+    PTS --> BD["Birthday reward\nautosent 7 days\nbefore DOB"]
+
+    style A fill:#1e40af,color:#fff,stroke:#1e3a8a
+    style ML fill:#fce7f3,stroke:#ec4899
+    style P3 fill:#fee2e2,stroke:#ef4444
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SECTION 3 — DATABASE SCHEMA
+═════════════════════════════════════════════════ -->
+<div class="section" id="db-schema">
+  <div class="sec-hdr">
+    <div class="sec-num">3</div>
+    <h2>Database Schema &amp; Relationships</h2>
+  </div>
+  <p style="color:var(--muted);max-width:820px;margin-bottom:28px;">All custom models live in PostgreSQL 15 via the Odoo ORM and FastAPI services. Schemas are grouped by domain. Standard Odoo models (res.partner, product.template, account.move, hr.employee, stock.picking, purchase.order) are extended with custom fields.</p>
+
+  <!-- 3.0 Tenant + RBAC -->
+  <div class="sub" id="db-tenant">
+    <h3>3.0 · Tenant &amp; RBAC (SaaS Foundation)</h3>
+    <p>The <code>TENANT</code> model is the root of all data isolation. Every other model carries <code>tenant_id</code> + <code>restaurant_id</code>. PostgreSQL Row-Level Security (RLS) policies enforce that no query can cross tenant boundaries, even on a shared database instance.</p>
+    <div class="card">
+      <div class="card-label">Figure 3.0 — Tenant, Restaurant &amp; RBAC ER Diagram</div>
+      <div class="mermaid">
+erDiagram
+    TENANT {
+        int id PK
+        string name
+        string slug
+        string plan_tier
+        string stripe_subscription_id
+        string stripe_customer_id
+        string primary_currency
+        bool active
+        datetime created_at
+    }
+    RESTAURANT {
+        int id PK
+        int tenant_id FK
+        string name
+        string address
+        string timezone
+        string tax_jurisdiction
+        string currency
+        bool active
+    }
+    TENANT_PLAN {
+        int id PK
+        int tenant_id FK
+        string tier
+        int max_locations
+        json feature_flags
+        date billing_cycle_start
+        date next_billing_date
+    }
+    APP_USER {
+        int id PK
+        string email
+        string name
+        string hashed_password
+        datetime created_at
+    }
+    TENANT_MEMBERSHIP {
+        int id PK
+        int tenant_id FK
+        int user_id FK
+        bool is_chain_admin
+        datetime joined_at
+    }
+    RESTAURANT_ROLE {
+        int id PK
+        int tenant_id FK
+        int restaurant_id FK
+        int user_id FK
+        string role
+        bool active
+    }
+    AUDIT_LOG {
+        int id PK
+        int tenant_id FK
+        int restaurant_id FK
+        int user_id FK
+        string action
+        string model_name
+        int record_id
+        json before_json
+        json after_json
+        datetime timestamp
+    }
+
+    TENANT ||--|{ RESTAURANT : "has locations"
+    TENANT ||--|| TENANT_PLAN : "subscribed to"
+    TENANT ||--|{ TENANT_MEMBERSHIP : "has members"
+    APP_USER ||--|{ TENANT_MEMBERSHIP : "belongs to tenants"
+    APP_USER ||--|{ RESTAURANT_ROLE : "assigned roles"
+    RESTAURANT ||--|{ RESTAURANT_ROLE : "scopes roles"
+    TENANT ||--|{ AUDIT_LOG : "all actions logged"
+      </div>
+    </div>
+  </div>
+
+  <!-- 3a Core + Inventory -->
+  <div class="sub" id="db-core">
+    <h3>3.1 · Core &amp; Inventory (Build 1)</h3>
+    <div class="card">
+      <div class="card-label">Figure 3.1 — Core &amp; Inventory ER Diagram</div>
+      <div class="mermaid">
+erDiagram
+    RESTAURANT {
+        int id PK
+        string name
+        string address
+        string timezone
+        string currency
+        string tax_jurisdiction
+        bool active
+    }
+    SUPPLIER {
+        int id PK
+        string name
+        string supplier_category
+        int avg_lead_time_days
+        string delivery_schedule
+        float minimum_order_value
+        bool is_food_supplier
+    }
+    PRODUCT {
+        int id PK
+        string name
+        bool is_ingredient
+        bool is_menu_item
+        string storage_type
+        int shelf_life_days
+        float par_level
+        float reorder_point
+        int preferred_supplier_id FK
+        float last_purchase_price
+    }
+    COST_HISTORY {
+        int id PK
+        int product_id FK
+        float cost
+        date recorded_at
+        int recorded_by FK
+    }
+    PURCHASE_ORDER {
+        int id PK
+        int restaurant_id FK
+        int supplier_id FK
+        string status
+        float total
+        date order_date
+        date expected_date
+        float approval_threshold
+    }
+    PO_LINE {
+        int id PK
+        int order_id FK
+        int product_id FK
+        float qty_ordered
+        float qty_received
+        float unit_price
+    }
+    WASTE_LOG {
+        int id PK
+        int restaurant_id FK
+        int product_id FK
+        float quantity
+        string reason
+        float estimated_cost
+        int recorded_by FK
+        datetime timestamp
+    }
+    SUPPLIER_INTEGRATION {
+        int id PK
+        int supplier_id FK
+        string connector_type
+        json config_json
+        bool active
+    }
+
+    RESTAURANT ||--o{ PURCHASE_ORDER : "places"
+    RESTAURANT ||--o{ WASTE_LOG : "records"
+    SUPPLIER ||--o{ PURCHASE_ORDER : "fulfills"
+    SUPPLIER ||--o{ SUPPLIER_INTEGRATION : "has"
+    PURCHASE_ORDER ||--|{ PO_LINE : "contains"
+    PO_LINE }o--|| PRODUCT : "references"
+    PRODUCT ||--o{ COST_HISTORY : "price tracked"
+    PRODUCT ||--o{ WASTE_LOG : "wasted as"
+    PRODUCT }o--o| SUPPLIER : "preferred from"
+      </div>
+    </div>
+  </div>
+
+  <!-- 3b Menu + Recipe -->
+  <div class="sub" id="db-menu">
+    <h3>3.2 · Menu &amp; Recipe (Build 2)</h3>
+    <div class="card">
+      <div class="card-label">Figure 3.2 — Menu &amp; Recipe ER Diagram</div>
+      <div class="mermaid">
+erDiagram
+    MENU_VERSION {
+        int id PK
+        int restaurant_id FK
+        string name
+        string status
+        date effective_from
+        date effective_to
+    }
+    MENU_CATEGORY {
+        int id PK
+        int menu_version_id FK
+        string name
+        int display_order
+    }
+    MENU_ITEM {
+        int id PK
+        int category_id FK
+        int recipe_id FK
+        string name
+        float price
+        float food_cost
+        float food_cost_pct
+        string allergens
+        string dietary_flags
+        json nutrition_json
+        string image_url
+        bool active
+    }
+    RECIPE {
+        int id PK
+        string name
+        float yield_qty
+        string yield_unit
+        int prep_time_min
+        int cook_time_min
+        string plating_notes
+    }
+    RECIPE_INGREDIENT {
+        int id PK
+        int recipe_id FK
+        int product_id FK
+        float quantity
+        string unit
+        bool is_optional
+    }
+    RECIPE_STEP {
+        int id PK
+        int recipe_id FK
+        int step_number
+        string instruction
+    }
+    MENU_ITEM_LIKE {
+        int id PK
+        int menu_item_id FK
+        string visit_token
+        datetime liked_at
+    }
+    AI_SUGGESTION {
+        int id PK
+        int restaurant_id FK
+        string model
+        string prompt_hash
+        json response_json
+        datetime created_at
+    }
+    AUDIT_LOG {
+        int id PK
+        int restaurant_id FK
+        int user_id FK
+        string action
+        string model_name
+        int record_id
+        json before_json
+        json after_json
+        datetime timestamp
+    }
+
+    MENU_VERSION ||--|{ MENU_CATEGORY : "groups"
+    MENU_CATEGORY ||--|{ MENU_ITEM : "contains"
+    MENU_ITEM }o--o| RECIPE : "prepared from"
+    RECIPE ||--|{ RECIPE_INGREDIENT : "uses"
+    RECIPE ||--|{ RECIPE_STEP : "defines"
+    RECIPE_INGREDIENT }o--|| PRODUCT : "is ingredient"
+    MENU_ITEM ||--o{ MENU_ITEM_LIKE : "receives"
+      </div>
+    </div>
+  </div>
+
+  <!-- 3c POS + Operations -->
+  <div class="sub" id="db-pos">
+    <h3>3.3 · POS &amp; Operations (Build 3)</h3>
+    <div class="card">
+      <div class="card-label">Figure 3.3 — POS &amp; Operations ER Diagram</div>
+      <div class="mermaid">
+erDiagram
+    FLOOR_PLAN {
+        int id PK
+        int restaurant_id FK
+        string name
+        json layout_json
+    }
+    TABLE {
+        int id PK
+        int floor_plan_id FK
+        string label
+        int seats
+        string status
+        int current_order_id FK
+    }
+    ORDER {
+        int id PK
+        int restaurant_id FK
+        string order_number
+        int table_id FK
+        int server_id FK
+        int shift_id FK
+        string status
+        float subtotal
+        float discount
+        float tax
+        float tip
+        float total
+        string payment_status
+        datetime placed_at
+        datetime closed_at
+    }
+    ORDER_ITEM {
+        int id PK
+        int order_id FK
+        int menu_item_id FK
+        int quantity
+        float unit_price
+        json modifiers_json
+        string notes
+        string status
+        datetime sent_at
+    }
+    MODIFIER_GROUP {
+        int id PK
+        int menu_item_id FK
+        string name
+        int min_select
+        int max_select
+    }
+    MODIFIER_OPTION {
+        int id PK
+        int group_id FK
+        string name
+        float price_delta
+    }
+    SHIFT {
+        int id PK
+        int restaurant_id FK
+        int server_id FK
+        datetime opened_at
+        datetime closed_at
+        float opening_cash
+        float closing_cash
+        float expected_cash
+        float variance
+    }
+
+    FLOOR_PLAN ||--|{ TABLE : "contains"
+    TABLE ||--o{ ORDER : "hosts"
+    ORDER ||--|{ ORDER_ITEM : "contains"
+    ORDER_ITEM }o--|| MENU_ITEM : "references"
+    MENU_ITEM ||--o{ MODIFIER_GROUP : "offers"
+    MODIFIER_GROUP ||--|{ MODIFIER_OPTION : "has"
+    SHIFT ||--o{ ORDER : "accumulates"
+      </div>
+    </div>
+  </div>
+
+  <!-- 3d Financials -->
+  <div class="sub" id="db-fin">
+    <h3>3.4 · Financials (Build 4)</h3>
+    <div class="card">
+      <div class="card-label">Figure 3.4 — Financials ER Diagram</div>
+      <div class="mermaid">
+erDiagram
+    FINANCIAL_OBLIGATION {
+        int id PK
+        int restaurant_id FK
+        string type
+        string counterparty
+        float amount
+        string frequency
+        int due_day_of_month
+        float annual_escalation_pct
+        date start_date
+        date end_date
+    }
+    VENDOR_INVOICE {
+        int id PK
+        int restaurant_id FK
+        int supplier_id FK
+        string invoice_number
+        date invoice_date
+        date due_date
+        float total
+        string status
+        string ocr_status
+        int purchase_order_id FK
+    }
+    INVOICE_LINE_EXTRACTION {
+        int id PK
+        int invoice_id FK
+        string description
+        float quantity
+        float unit_price
+        float line_total
+        int matched_product_id FK
+        float confidence_score
+    }
+    PAYMENT_SCHEDULE {
+        int id PK
+        int invoice_id FK
+        date scheduled_date
+        float amount
+        string method
+        string status
+        datetime executed_at
+    }
+    EXPENSE {
+        int id PK
+        int restaurant_id FK
+        int employee_id FK
+        string category
+        float amount
+        date expense_date
+        string receipt_url
+        string status
+    }
+    TAX_REMITTANCE {
+        int id PK
+        int restaurant_id FK
+        string tax_type
+        date period_start
+        date period_end
+        float amount_collected
+        float amount_remitted
+        date due_date
+        string status
+    }
+    EMPLOYEE {
+        int id PK
+        int restaurant_id FK
+        string name
+        string role
+        string pay_type
+        float rate
+        string pos_pin
+        string tip_pool_weight
+    }
+
+    FINANCIAL_OBLIGATION }o--|| RESTAURANT : "belongs to"
+    VENDOR_INVOICE }o--|| SUPPLIER : "received from"
+    VENDOR_INVOICE ||--|{ INVOICE_LINE_EXTRACTION : "parsed into"
+    VENDOR_INVOICE ||--o{ PAYMENT_SCHEDULE : "paid via"
+    VENDOR_INVOICE }o--o| PURCHASE_ORDER : "matched to"
+    EXPENSE }o--|| EMPLOYEE : "submitted by"
+      </div>
+    </div>
+  </div>
+
+  <!-- 3e CX + Analytics -->
+  <div class="sub" id="db-cx">
+    <h3>3.5 · CX &amp; Analytics (Build 5)</h3>
+    <div class="card">
+      <div class="card-label">Figure 3.5 — CX &amp; Analytics ER Diagram</div>
+      <div class="mermaid">
+erDiagram
+    CUSTOMER {
+        int id PK
+        int restaurant_id FK
+        string name
+        string email
+        string phone
+        date date_of_birth
+        string dietary_restrictions
+        date first_visit
+        date last_visit
+        int total_visits
+        float lifetime_value
+        float churn_risk_score
+        bool vip_flag
+        bool consent_marketing
+    }
+    REVIEW {
+        int id PK
+        int restaurant_id FK
+        string source
+        string external_id
+        int rating
+        string body
+        string author
+        string sentiment
+        json topics
+        json mentioned_dishes
+        int urgency_score
+        string drafted_response
+        string published_response
+        datetime posted_at
+        datetime responded_at
+    }
+    NPS_SURVEY {
+        int id PK
+        int customer_id FK
+        int order_id FK
+        int score
+        string comment
+        datetime sent_at
+        datetime responded_at
+        string channel
+    }
+    RESERVATION {
+        int id PK
+        int restaurant_id FK
+        int customer_id FK
+        int party_size
+        datetime reserved_at
+        string table_preference
+        string special_requests
+        string source
+        string status
+    }
+    LOYALTY_PROGRAM {
+        int id PK
+        int restaurant_id FK
+        float points_per_dollar
+        json redemption_tiers
+    }
+    LOYALTY_TRANSACTION {
+        int id PK
+        int customer_id FK
+        int order_id FK
+        int program_id FK
+        string type
+        float points_delta
+        datetime created_at
+    }
+    MENU_PERF_SNAPSHOT {
+        int id PK
+        int menu_item_id FK
+        date week_start
+        int units_sold
+        float revenue
+        float contribution_margin
+        float reorder_rate
+        string matrix_quadrant
+    }
+    AI_DIGEST {
+        int id PK
+        int restaurant_id FK
+        string content
+        datetime generated_at
+        bool emailed
+        bool push_sent
+    }
+    ANOMALY {
+        int id PK
+        int restaurant_id FK
+        string anomaly_type
+        string description
+        float severity
+        json context_json
+        datetime detected_at
+        bool acknowledged
+    }
+
+    CUSTOMER ||--o{ NPS_SURVEY : "receives"
+    CUSTOMER ||--o{ RESERVATION : "makes"
+    CUSTOMER ||--o{ LOYALTY_TRANSACTION : "earns or redeems"
+    LOYALTY_TRANSACTION }o--|| ORDER : "tied to"
+    LOYALTY_TRANSACTION }o--|| LOYALTY_PROGRAM : "under"
+    MENU_PERF_SNAPSHOT }o--|| MENU_ITEM : "tracks"
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SECTION 4 — ARCHITECTURE
+═════════════════════════════════════════════════ -->
+<div class="section" id="architecture">
+  <div class="sec-hdr">
+    <div class="sec-num">4</div>
+    <h2>End-to-End Technology &amp; Solution Architecture</h2>
+  </div>
+
+  <!-- L1 -->
+  <div class="sub" id="arch-l1">
+    <h3>L1 · System Context (High-Level Architecture)</h3>
+    <p>The 30,000-foot view. Restauro as a single platform, all user groups that interact with it, and every external system it connects to — grouped by capability. No internal detail.</p>
+    <div class="card">
+      <div class="card-label">Figure L1 — System Context Diagram (all actors + external systems)</div>
+      <div class="mermaid">
+graph TB
+    subgraph ACTORS["👤 Actors"]
+        direction TB
+        CA["🏷️ Chain Admin\n(multi-location oversight)"]
+        OWN["👔 Owner\n(financials, AI digest, reviews)"]
+        MGR["📋 Manager\n(operations, approvals, reports)"]
+        CHF["👨‍🍳 Chef\n(menu, recipes, inventory)"]
+        STF["🧑‍💼 Server / Staff\n(POS, orders, payments)"]
+        KIT["📟 Kitchen Staff\n(KDS — food prep)"]
+        CST["🛒 Customer\n(QR menu, loyalty, reservations)"]
+    end
+
+    CORE["🍽️ RESTAURO\nSaaS Restaurant Management Platform\n─────────────────────────────────────\nManagement PWA  ·  POS + KDS (mobile)\nPublic QR Menu  ·  AI Engine\nOdoo ERP  ·  Analytics  ·  Financials"]
+
+    subgraph PAY_EXT["💳 Payments & Banking"]
+        STRIPE_E["Stripe\n+ Stripe Terminal"]
+        PLAID_E["Plaid\nBanking / ACH"]
+    end
+
+    subgraph HR_EXT["👥 Payroll & Tax"]
+        GUSTO_E["Gusto / ADP\nPayroll + Tax filings"]
+        AVALA_E["Avalara / TaxJar\nSales tax rates + filing"]
+    end
+
+    subgraph REV_EXT["⭐ Reviews & Reservations"]
+        GOOG_E["Google\nBusiness Profile"]
+        YELP_E["Yelp Fusion"]
+        TA_E["TripAdvisor\nContent API"]
+        OT_E["OpenTable\nPartner API"]
+        RESY_E["Resy\nPartner API"]
+    end
+
+    subgraph COMM_EXT["📨 Communications"]
+        TWIL_E["Twilio\nSMS"]
+        SEND_E["SendGrid\nEmail"]
+    end
+
+    subgraph AI_EXT["🤖 AI & Data Services"]
+        CLAUD_E["Anthropic Claude\nAI Engine (Sonnet / Opus)"]
+        EDAMA_E["Edamam / USDA\nNutrition API"]
+        TEXTR_E["AWS Textract\nInvoice OCR"]
+        STOR_E["Cloudflare R2 / AWS S3\nFile & Image Storage"]
+    end
+
+    ACTORS -->|"uses"| CORE
+    CORE -->|"card processing\nTerminal payments"| PAY_EXT
+    CORE -->|"payroll runs\nsales tax filing"| HR_EXT
+    CORE -->|"read reviews\npost responses\nsync reservations"| REV_EXT
+    CORE -->|"NPS surveys\ndigest emails\nSMS notifications"| COMM_EXT
+    CORE -->|"recipe AI\nsentiment\nNL query\nOCR\nnutrition\nfile storage"| AI_EXT
+
+    style CORE fill:#1e3a8a,color:#fff,stroke:#1e40af
+    style ACTORS fill:#f8fafc,stroke:#e2e8f0
+    style PAY_EXT fill:#fff7ed,stroke:#fed7aa
+    style HR_EXT fill:#f0fdf4,stroke:#bbf7d0
+    style REV_EXT fill:#fefce8,stroke:#fde68a
+    style COMM_EXT fill:#eff6ff,stroke:#bfdbfe
+    style AI_EXT fill:#fdf4ff,stroke:#e9d5ff
+      </div>
+    </div>
+  </div>
+
+  <!-- L2 -->
+  <div class="sub" id="arch-l2">
+    <h3>L2 · Container Diagram (Internal Architecture)</h3>
+    <p>Zooms inside Restauro to show every internal container — clients, APIs, workers, ERP, and data stores — with their technologies and how they communicate. External systems are shown at the boundary.</p>
+    <div class="card">
+      <div class="card-label">Figure L2 — Container Diagram (internal services + data flows)</div>
+      <div class="mermaid">
+graph TB
+    subgraph USERS_L2["👤 Users"]
+        U_CA["Chain Admin\nOwner · Manager · Chef"]
+        U_STF["Staff / Server"]
+        U_KIT["Kitchen Staff"]
+        U_CST["Customer"]
+    end
+
+    subgraph FRONTEND_L2["🖥️ Client Applications  [Browser / Mobile]"]
+        PWA_L2["React PWA\nManagement Dashboard\nVite · React 18 · TypeScript\nTailwind · shadcn/ui · TanStack Query\nPWA (offline shell + service worker)"]
+        POS_L2["React Native — POS Mode\nTablet-first · Zustand state\nSQLite offline queue\nStripe Terminal SDK\nreact-native-thermal-printer"]
+        KDS_L2["React Native — KDS Mode\nSame binary as POS\nWebSocket subscriber\nReal-time order cards"]
+        QR_L2["Public QR Menu\nServer-rendered (FastAPI + Jinja2)\nNo auth · Mobile-optimised\nCDN cached"]
+    end
+
+    subgraph API_L2["⚙️ Backend Services  [Docker / Cloud]"]
+        FAPI_L2["FastAPI\nREST API  :8000\nPython 3.11 · Pydantic v2\nJWT auth · OpenAPI /docs\nTenant middleware · RBAC"]
+        WS_L2["WebSocket Server\n/ws/{restaurant_id}\nJWT on handshake\nRedis pub/sub fanout"]
+        CEL_L2["Celery Workers\nScheduled + async tasks\nWeekly digest · NPS sender\nReview poller · Revenue journal\nAnomaly detector · PAR alerts"]
+    end
+
+    subgraph ERP_L2["🏢 Odoo 17 ERP  [:8069]"]
+        OD_L2["Odoo 17 Community\nCustom module: restauro_core\nModules: purchase · stock\naccounting · hr · payroll · mail\nXML-RPC / JSON-RPC interface"]
+    end
+
+    subgraph DATA_L2["🗄️ Data Layer"]
+        PG_L2[("PostgreSQL 15\nPrimary DB  :5432\nRow-Level Security (RLS)\nTenant isolation enforced\n+ Analytics Read Replica")]
+        RD_L2[("Redis 7  :6379\nSession cache\nCelery broker + results\nWebSocket pub/sub\nAI response cache (1h TTL)")]
+    end
+
+    subgraph EXT_L2["🔌 External Services"]
+        STRIPE_L2["Stripe + Terminal\nPayments · Webhooks"]
+        PLAID_L2["Plaid\nBanking / ACH"]
+        GUSTO_L2["Gusto / ADP\nPayroll"]
+        AVALA_L2["Avalara / TaxJar\nSales Tax"]
+        CLAUD_L2["Anthropic Claude\nAI (Sonnet / Opus)"]
+        REV_L2["Google / Yelp /\nTripAdvisor\nReviews"]
+        RES_L2["OpenTable / Resy\nReservations"]
+        COMM_L2["Twilio + SendGrid\nSMS + Email"]
+        STOR_L2["R2 / S3\nFile Storage"]
+        OCR_L2["AWS Textract\nOCR"]
+        NUT_L2["Edamam / USDA\nNutrition"]
+    end
+
+    U_CA --> PWA_L2
+    U_STF --> POS_L2
+    U_KIT --> KDS_L2
+    U_CST --> QR_L2
+
+    PWA_L2 -->|"HTTPS REST + JWT"| FAPI_L2
+    QR_L2 -->|"HTTPS REST (public)"| FAPI_L2
+    POS_L2 -->|"HTTPS REST + JWT"| FAPI_L2
+    POS_L2 <-->|"WSS + JWT"| WS_L2
+    KDS_L2 <-->|"WSS + JWT"| WS_L2
+
+    FAPI_L2 <-->|"XML-RPC · JSON-RPC"| OD_L2
+    FAPI_L2 <-->|"queries (RLS scoped)"| PG_L2
+    FAPI_L2 <-->|"cache · pub/sub"| RD_L2
+
+    WS_L2 <-->|"pub/sub channels"| RD_L2
+    CEL_L2 <-->|"broker + results"| RD_L2
+    CEL_L2 -->|"analytics queries"| PG_L2
+
+    OD_L2 <-->|"ORM"| PG_L2
+
+    FAPI_L2 --> STRIPE_L2 & PLAID_L2 & GUSTO_L2 & AVALA_L2
+    FAPI_L2 --> CLAUD_L2 & REV_L2 & RES_L2 & COMM_L2 & STOR_L2 & OCR_L2 & NUT_L2
+    CEL_L2 --> CLAUD_L2 & COMM_L2 & REV_L2
+
+    style FRONTEND_L2 fill:#eff6ff,stroke:#bfdbfe
+    style API_L2 fill:#f0fdf4,stroke:#bbf7d0
+    style ERP_L2 fill:#fefce8,stroke:#fde68a
+    style DATA_L2 fill:#fdf4ff,stroke:#e9d5ff
+    style EXT_L2 fill:#fef2f2,stroke:#fecaca
+    style USERS_L2 fill:#f8fafc,stroke:#e2e8f0
+      </div>
+    </div>
+  </div>
+
+  <!-- L3 -->
+  <div class="sub" id="arch-l3">
+    <h3>L3 · Component Diagram (FastAPI Backend Internals)</h3>
+    <p>Zooms inside the FastAPI container to show the middleware stack, router groups, domain services, external clients, and background Celery tasks — and how they wire together.</p>
+    <div class="card">
+      <div class="card-label">Figure L3a — FastAPI Internal Components</div>
+      <div class="mermaid">
+graph TB
+    INBOUND["Inbound Request\n(from PWA · POS · KDS · Webhooks)"]
+
+    subgraph MW["🛡️ Middleware Stack (every request)"]
+        MW1["Cloudflare WAF\n+ Rate Limiter"]
+        MW2["Tenant Middleware\nResolves tenant_slug → tenant_id\nSets PostgreSQL RLS context"]
+        MW3["JWT Auth\nVerifies RS256 signature\nExtracts tenant_id · restaurant_id · role"]
+        MW4["Role Guard\nPer-endpoint RBAC enforcement"]
+        MW1 --> MW2 --> MW3 --> MW4
+    end
+
+    subgraph ROUTERS["🔀 API Router Groups"]
+        RT_AUTH["Auth Router\nPOST /auth/login\nPOST /auth/refresh\nPOST /auth/mfa"]
+        RT_MENU["Menu &amp; Recipe Router\nGET|POST|PUT /menus\n/recipes · /menu-items\n/menu-items/{id}/image"]
+        RT_AI["AI Router\nPOST /ai/suggest-recipes\nPOST /ai/refine-recipe\nPOST /ai/query\nGET  /ai/digest/latest"]
+        RT_OPS["Operations Router\nGET|PUT /floor-plans\nPOST /orders\nPATCH /orders/{id}\nPOST /shifts/open|close"]
+        RT_FIN["Finance Router\nGET /finance/dashboard|pnl|cash-flow\nPOST /invoices/upload|extract\nPOST /payments/schedule\nPOST /payroll/run"]
+        RT_CX["CX Router\nGET|POST /customers\n/reviews · /nps\n/reservations · /loyalty\n/analytics/menu-matrix"]
+        RT_WS["WebSocket Router\nWS /ws/{restaurant_id}\nJWT on handshake\nRedis pub/sub fanout"]
+        RT_WH["Webhook Router\nPOST /webhooks/stripe\n/plaid · /gusto\n/sendgrid-inbound\n/opentable · /resy · /twilio"]
+    end
+
+    subgraph SERVICES["⚙️ Domain Services"]
+        SVC_REC["RecipeService\nFood cost % calculation\nUnit conversion (pint library)\nNutrition cache management"]
+        SVC_AI["AIService\nPrompt builder + context injection\nClaude API calls\nRedis response cache (1h TTL)\nJSON schema validation"]
+        SVC_ORD["OrderService\nOrder state machine\nInventory decrement on served\nTheoretical COGS accrual\nOffline sync conflict resolution"]
+        SVC_FIN["FinanceService\nJournal entry posting\nOCR field extraction\nPO matching · Reconciliation\nPayroll submission to Gusto"]
+        SVC_CX["CXService\nReview aggregation + polling\nSentiment classification\nNPS scoring · Loyalty points\nCapacity forecasting"]
+        SVC_ANA["AnalyticsService\nMenu matrix (Star/Dog)\nCombo market-basket analysis\nNL query → SQL execution\nAnomaly narration"]
+    end
+
+    subgraph CLIENTS["🔌 External API Clients"]
+        CLI_OD["OdooClient\nXML-RPC wrapper\nConnection pooling\nAuto-retry on 5xx"]
+        CLI_CL["ClaudeClient\nAnthropic SDK\nPrompt caching headers\nStreaming for digest"]
+        CLI_ST["StripeClient\nPayment intents\nTerminal sessions\nWebhook verification"]
+        CLI_PL["PlaidClient\nBank account tokens\nACH initiation"]
+        CLI_GU["GustoClient\nPayroll run submission\nPay stub retrieval"]
+        CLI_IO["StorageClient\nR2/S3 presigned URLs\nMultipart upload"]
+        CLI_CM["CommsClient\nTwilio SMS\nSendGrid email\nTemplate rendering"]
+    end
+
+    subgraph CELERY_L3["⏱️ Celery Scheduled Tasks"]
+        T1["weekly_digest\nMon 07:00 local time\nBuilds brief → Claude → email + PWA"]
+        T2["nps_sender\n2h post-meal (per order)\nSMS / email survey"]
+        T3["review_poller\nEvery 2h\nGoogle + Yelp + TripAdvisor"]
+        T4["revenue_journal\nDaily 00:30\nPost POS → Odoo Accounting"]
+        T5["anomaly_detector\nNightly\nRule-based + Claude narration"]
+        T6["par_expiry_alert\nDaily 06:00\nBelow-PAR + expiry checks"]
+    end
+
+    INBOUND --> MW
+    MW --> ROUTERS
+
+    RT_MENU --> SVC_REC
+    RT_AI --> SVC_AI
+    RT_OPS --> SVC_ORD
+    RT_FIN --> SVC_FIN
+    RT_CX --> SVC_CX & SVC_ANA
+
+    SVC_REC --> CLI_OD
+    SVC_AI --> CLI_CL
+    SVC_ORD --> CLI_OD & CLI_ST
+    SVC_FIN --> CLI_OD & CLI_ST & CLI_PL & CLI_GU & CLI_IO
+    SVC_CX --> CLI_CM & CLI_OD
+    SVC_ANA --> CLI_CL
+
+    CELERY_L3 --> SVC_AI & SVC_CX & SVC_FIN & SVC_ANA
+    CELERY_L3 --> CLI_CM
+
+    style MW fill:#fef2f2,stroke:#fecaca
+    style ROUTERS fill:#eff6ff,stroke:#bfdbfe
+    style SERVICES fill:#f0fdf4,stroke:#bbf7d0
+    style CLIENTS fill:#fefce8,stroke:#fde68a
+    style CELERY_L3 fill:#fdf4ff,stroke:#e9d5ff
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Figure L3b — Odoo ERP Module Structure (restauro_core)</div>
+      <div class="mermaid">
+graph TB
+    subgraph ODOO_CORE["🏢 Odoo 17 — restauro_core Module"]
+        subgraph MODELS["📦 Custom Models"]
+            M1["restauro.tenant\nrestaurant.restaurant"]
+            M2["restauro.cost_history\nrestaurant.waste_log\nrestaurant.supplier_integration"]
+            M3["restauro.menu_version\nrestaurant.menu_category\nrestaurant.menu_item\nrestaurant.recipe\nrestaurant.recipe_ingredient\nrestaurant.recipe_step"]
+            M4["restauro.floor_plan\nrestaurant.table\nrestaurant.order\nrestaurant.order_item\nrestaurant.modifier_group\nrestaurant.shift"]
+            M5["restauro.financial_obligation\nrestaurant.vendor_invoice\nrestaurant.payment_schedule\nrestaurant.expense\nrestaurant.tax_remittance"]
+            M6["restauro.customer\nrestaurant.review\nrestaurant.reservation\nrestaurant.loyalty_program\nrestaurant.loyalty_transaction\nrestaurant.ai_digest\nrestaurant.anomaly"]
+        end
+
+        subgraph NATIVE["🔧 Odoo Native Modules Used"]
+            N1["purchase\n(PO workflow)"]
+            N2["stock\n(inventory, lots, expiry)"]
+            N3["account\n(journal entries, P&L)"]
+            N4["hr + payroll\n(employees, timesheets)"]
+            N5["mail\n(email templates, chatter)"]
+            N6["product\n(ingredients, menu items)"]
+        end
+
+        subgraph SECURITY["🔒 Security Layer"]
+            S1["ir.model.access.csv\n(CRUD per model per group)"]
+            S2["Record rules\n(restaurant_id + tenant_id scoping)"]
+            S3["Security groups:\ngroup_owner · group_manager\ngroup_chef · group_staff\ngroup_chain_admin"]
+        end
+
+        subgraph SCHEDULED["⏱️ Odoo Scheduled Actions"]
+            SA1["Daily: expiry_alert\n(flag items near expiry)"]
+            SA2["Daily: par_alert\n(below PAR level)"]
+            SA3["Menu version activation\n(on effective_from date)"]
+        end
+    end
+
+    XMLRPC["FastAPI OdooClient\n(XML-RPC / JSON-RPC)"] --> ODOO_CORE
+    ODOO_CORE --> PG_OD[("PostgreSQL 15\nOdoo ORM")]
+
+    style MODELS fill:#fefce8,stroke:#fde68a
+    style NATIVE fill:#eff6ff,stroke:#bfdbfe
+    style SECURITY fill:#fef2f2,stroke:#fecaca
+    style SCHEDULED fill:#f0fdf4,stroke:#bbf7d0
+      </div>
+    </div>
+  </div>
+
+  <!-- 4a Solution Architecture -->
+  <div class="sub" id="arch-solution">
+    <h3>4.1 · Solution Architecture Overview</h3>
+    <p>Five layers: Users → Frontend → API/ERP → Data → External Services. All communication to external services is brokered by the FastAPI backend; no frontend client ever holds raw API keys.</p>
+    <div class="card">
+      <div class="card-label">Figure 4.1 — Solution Architecture (component view)</div>
+      <div class="mermaid">
+graph TB
+    subgraph USERS["👤 Users"]
+        U1(Owner)
+        U2(Manager)
+        U3(Chef)
+        U4(Staff / Server)
+        U5(Customer)
+        U6(Kitchen Staff)
+    end
+
+    subgraph FRONTEND["🖥️ Frontend Layer"]
+        PWA["React PWA\nManagement Dashboard\n(Vite + Tailwind + shadcn/ui)"]
+        POS["React Native\nPOS App\n(bare workflow, offline-first)"]
+        KDS["React Native\nKDS App\n(same binary, KDS mode)"]
+        QRM["Public QR Menu\n(SSR via FastAPI)"]
+    end
+
+    subgraph API["⚙️ API &amp; Background Layer"]
+        FAPI["FastAPI\nREST + WebSocket\n(Python 3.11, Pydantic v2)"]
+        CEL["Celery Workers\n(background jobs,\nscheduled tasks)"]
+    end
+
+    subgraph ERP["🏢 Odoo 17 ERP"]
+        OC["restauro_core\nCustom Module\n(Python, XML-RPC/JSON-RPC)"]
+    end
+
+    subgraph DATA["🗄️ Data Layer"]
+        PG[("PostgreSQL 15\nPrimary + Analytics Replica")]
+        RD[("Redis 7\nCache · Pub/Sub · Celery broker")]
+    end
+
+    subgraph AI["🤖 AI Layer"]
+        CL["Anthropic\nClaude API\n(Sonnet / Opus)"]
+    end
+
+    subgraph EXT["🔌 External Services"]
+        ST["Stripe\n+ Terminal"]
+        PL["Plaid\nBanking / ACH"]
+        GU["Gusto / ADP\nPayroll"]
+        AV["Avalara / TaxJar\nSales Tax"]
+        NU["Edamam / USDA\nNutrition"]
+        S3["Cloudflare R2 / S3\nFile Storage"]
+        RE["Google / Yelp /\nTripAdvisor"]
+        RES["OpenTable / Resy\nReservations"]
+        COM["Twilio + SendGrid\nSMS + Email"]
+        OCR["AWS Textract\nInvoice OCR"]
+    end
+
+    U1 & U2 & U3 --> PWA
+    U4 --> POS & KDS
+    U5 --> QRM
+    U6 --> KDS
+
+    PWA & QRM --> FAPI
+    POS --> FAPI
+    POS <-->|WebSocket| FAPI
+    KDS <-->|WebSocket| FAPI
+
+    FAPI <-->|XML-RPC / JSON-RPC| OC
+    FAPI --> RD
+    FAPI --> PG
+    FAPI --> CL
+    CEL --> PG
+    CEL --> RD
+    CEL --> CL
+    CEL --> COM
+    OC --> PG
+    FAPI <-->|pub/sub| RD
+
+    FAPI --> ST
+    FAPI --> PL
+    FAPI --> GU
+    FAPI --> AV
+    FAPI --> NU
+    FAPI --> S3
+    FAPI --> RE
+    FAPI --> RES
+    FAPI --> COM
+    FAPI --> OCR
+
+    style USERS fill:#f8fafc,stroke:#e2e8f0
+    style FRONTEND fill:#eff6ff,stroke:#bfdbfe
+    style API fill:#f0fdf4,stroke:#bbf7d0
+    style ERP fill:#fefce8,stroke:#fde68a
+    style DATA fill:#fdf4ff,stroke:#e9d5ff
+    style AI fill:#fef3c7,stroke:#fcd34d
+    style EXT fill:#fef2f2,stroke:#fecaca
+      </div>
+    </div>
+  </div>
+
+  <!-- 4b Technology Stack -->
+  <div class="sub" id="arch-stack">
+    <h3>4.2 · Technology Stack</h3>
+    <div class="card">
+      <div class="card-label">Figure 4.2 — Technology Stack Breakdown</div>
+      <div class="mermaid">
+graph LR
+    subgraph FE["Frontend"]
+        direction TB
+        FE1["React 18 + TypeScript\nVite · Tailwind CSS · shadcn/ui\nTanStack Query · React Router v6\nPWA (service worker + manifest)"]
+        FE2["React Native (bare)\nZustand state\nSQLite offline queue\nreact-native-thermal-receipt-printer\nStripe Terminal RN SDK"]
+    end
+
+    subgraph BE["Backend"]
+        direction TB
+        BE1["FastAPI (Python 3.11)\nPydantic v2 · Uvicorn\nJWT auth · OpenAPI /docs\nWebSocket (real-time KDS)"]
+        BE2["Celery + Redis\nScheduled jobs:\nDigest, NPS, Review polling,\nRevenue journal, Payroll trigger"]
+    end
+
+    subgraph ERP2["ERP"]
+        direction TB
+        ERP1["Odoo 17 Community\nCustom module: restauro_core\nModules: purchase, stock,\naccounting, hr, payroll, mail"]
+    end
+
+    subgraph DB["Data"]
+        direction TB
+        DB1["PostgreSQL 15\nPrimary (OLTP)\nAnalytics replica (read-only NL queries)"]
+        DB2["Redis 7\nSession cache\nCelery broker + result backend\nWebSocket pub/sub channels"]
+    end
+
+    subgraph DEV["DevOps"]
+        direction TB
+        DEV1["Docker + Docker Compose\n(local: Odoo + Postgres\n+ Redis + pgAdmin)"]
+        DEV2["Terraform (prod IaC)\nGitHub Actions CI/CD\nRuff (Python) · ESLint + Prettier (TS)\nVitest (web) · Jest (mobile) · pytest"]
+    end
+
+    FE --> BE
+    BE --> ERP2
+    BE --> DB
+    ERP2 --> DB
+    DEV -.->|"provisions &amp; tests"| FE & BE & ERP2 & DB
+      </div>
+    </div>
+  </div>
+
+  <!-- 4c Order Processing Data Flow -->
+  <div class="sub" id="arch-order">
+    <h3>4.3 · Order Processing — End-to-End Data Flow</h3>
+    <p>Sequence from table seating through KDS to payment, showing every system boundary crossed and inventory decrement triggered on item served.</p>
+    <div class="card">
+      <div class="card-label">Figure 4.3 — Order Processing Sequence Diagram</div>
+      <div class="mermaid">
+sequenceDiagram
+    participant S as Server (POS)
+    participant FA as FastAPI
+    participant WS as WebSocket / Redis
+    participant KD as Kitchen (KDS)
+    participant OD as Odoo
+    participant ST as Stripe Terminal
+
+    Note over S,OD: Table seating → order creation
+    S->>FA: POST /api/orders (table_id, server_id)
+    FA->>OD: Create restauro.order
+    OD-->>FA: order_id
+    FA-->>S: Order confirmed
+
+    Note over S,KD: Adding items &amp; sending to kitchen
+    S->>FA: POST /api/orders/{id}/items (item, qty, modifiers)
+    FA->>OD: Create order_item records
+    S->>FA: POST /api/orders/{id}/send-to-kitchen
+    FA->>WS: PUBLISH orders:{restaurant_id} — new items
+    WS-->>KD: New order card appears (real-time push)
+
+    Note over KD,OD: Kitchen workflow
+    KD->>FA: PATCH order_item status=in_prep
+    FA->>WS: PUBLISH status update
+    KD->>FA: PATCH order_item status=ready
+    FA->>WS: PUBLISH ready event
+    WS-->>S: "Items ready at Table 5" notification
+
+    Note over S,OD: Mark served → inventory decrement
+    S->>FA: PATCH order_item status=served
+    FA->>OD: Decrement stock.quant (recipe_qty × order_qty per ingredient)
+    OD-->>FA: Stock updated (theoretical COGS accrued)
+
+    Note over S,ST: Payment
+    S->>FA: POST /api/orders/{id}/payment (method=card, tip)
+    FA->>ST: Stripe Terminal — process_payment()
+    ST-->>FA: Payment intent confirmed
+    FA->>OD: Close order, post journal entry\n(Debit Cash/Card, Credit Food Revenue + Tax)
+    FA-->>S: Payment success + receipt URL
+
+    Note over FA,OD: Post-meal async (Celery)
+    FA-)FA: Celery: queue NPS survey (2h delay)
+    FA-)FA: Celery: accrue loyalty points
+      </div>
+    </div>
+  </div>
+
+  <!-- 4d AI + Integration Map -->
+  <div class="sub" id="arch-ai">
+    <h3>4.4 · AI Usage &amp; External Integration Map</h3>
+    <p>Claude is used in five distinct flows. All other external services are integrated at specific build stages.</p>
+    <div class="card">
+      <div class="card-label">Figure 4.4 — AI Flows &amp; External Integration Map</div>
+      <div class="mermaid">
+graph TB
+    subgraph CLAUDE["🤖 Anthropic Claude (all via FastAPI)"]
+        direction LR
+        AI1["Recipe Suggestions\n(Build 2)\nSonnet"]
+        AI2["Recipe Refinement\n(Build 2)\nOpus"]
+        AI3["Invoice OCR Extraction\n(Build 4)\nVision"]
+        AI4["Tax Estimate\n(Build 4)\nSonnet"]
+        AI5["Review Sentiment\n+ Response Drafting\n(Build 5)\nSonnet"]
+        AI6["Weekly AI Digest\n(Build 5)\nOpus"]
+        AI7["Natural Language\nQuery (Build 5)\nOpus"]
+        AI8["Anomaly\nNarration\n(Build 5)"]
+    end
+
+    subgraph PAY["💳 Payments (Build 3-4)"]
+        P1["Stripe — card processing\n+ Terminal reader"]
+        P2["Plaid — bank linking\nACH initiation"]
+    end
+
+    subgraph PAYROLL["👥 Payroll (Build 4)"]
+        PR1["Gusto / ADP\nPayroll runs\nTax filings · Pay stubs"]
+    end
+
+    subgraph TAX2["🧾 Tax (Build 4)"]
+        TX1["Avalara / TaxJar\nSales tax rates\nReturns auto-filing"]
+    end
+
+    subgraph STORAGE2["📁 Storage (Build 2+)"]
+        ST1["Cloudflare R2 / AWS S3\nMenu images\nReceipts · Invoices"]
+        ST2["AWS Textract\nInvoice OCR fallback"]
+    end
+
+    subgraph NUTRITION2["🥗 Nutrition (Build 2)"]
+        NT1["Edamam API\nor USDA FoodData Central"]
+    end
+
+    subgraph CX2["⭐ CX (Build 5)"]
+        CX1["Google Business Profile\nReviews read + respond"]
+        CX2b["Yelp Fusion API\nReviews read"]
+        CX3["TripAdvisor Content API\nReviews read + respond"]
+        CX4["OpenTable Partner API\nReservation sync"]
+        CX5["Resy Partner API\nReservation sync"]
+    end
+
+    subgraph COMMS2["📨 Comms (Build 4-5)"]
+        CM1["Twilio SMS\nNPS surveys · Waitlist · Receipts"]
+        CM2["SendGrid Email\nDigest · Invoices · Pay stubs"]
+    end
+
+    FAPI2["FastAPI\nBackend"] --> CLAUDE
+    FAPI2 --> PAY
+    FAPI2 --> PAYROLL
+    FAPI2 --> TAX2
+    FAPI2 --> STORAGE2
+    FAPI2 --> NUTRITION2
+    FAPI2 --> CX2
+    FAPI2 --> COMMS2
+
+    style CLAUDE fill:#fef3c7,stroke:#f59e0b
+    style PAY fill:#dbeafe,stroke:#3b82f6
+    style PAYROLL fill:#d1fae5,stroke:#10b981
+    style TAX2 fill:#ede9fe,stroke:#7c3aed
+    style STORAGE2 fill:#fce7f3,stroke:#ec4899
+    style NUTRITION2 fill:#ecfdf5,stroke:#34d399
+    style CX2 fill:#fff7ed,stroke:#f97316
+    style COMMS2 fill:#f0f9ff,stroke:#38bdf8
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.5 Multi-tenant architecture -->
+  <div class="sub" id="arch-multitenant">
+    <h3>4.5 · Multi-Tenant SaaS Architecture</h3>
+    <p>All tenants share a single platform deployment. Isolation is enforced at three levels: the JWT token (claims carry <code>tenant_id</code> + <code>restaurant_id</code>), the FastAPI middleware (injects tenant scope into every ORM query), and the database (PostgreSQL RLS policies block cross-tenant row access). Each tenant gets a dedicated subdomain and an Odoo company.</p>
+    <div class="card">
+      <div class="card-label">Figure 4.5 — Multi-Tenant Isolation &amp; Request Routing</div>
+      <div class="mermaid">
+graph TB
+    subgraph INTERNET["🌐 Internet"]
+        UA["chain-a.restauro.app"]
+        UB["chain-b.restauro.app"]
+        UC["chain-c.restauro.app"]
+        SIGNUP["restauro.app/signup\n(onboarding)"]
+    end
+
+    subgraph EDGE["🔀 Edge / Load Balancer"]
+        LB["Nginx / Cloudflare\nSubdomain → tenant_slug header"]
+    end
+
+    subgraph APISERVER["⚙️ FastAPI (shared instance)"]
+        MW["Tenant Middleware\nExtracts tenant_slug from host\nLoads TENANT record\nInjects tenant_id into request context"]
+        AUTH["JWT Auth\nPayload: tenant_id, restaurant_id, role, user_id"]
+        ROUTER["API Routers\n(all queries scoped by tenant_id)"]
+    end
+
+    subgraph DATABASE["🗄️ PostgreSQL 15 (shared)"]
+        RLS["Row-Level Security\nPolicies on every table:\nCURRENT_SETTING tenant_id\nmust match row tenant_id"]
+        TA[("Tenant A rows")]
+        TB2[("Tenant B rows")]
+        TC[("Tenant C rows")]
+    end
+
+    subgraph ODOO2["🏢 Odoo (multi-company)"]
+        OCA["Company: Chain A"]
+        OCB["Company: Chain B"]
+        OCC["Company: Chain C"]
+    end
+
+    subgraph BILLING["💳 Billing (Stripe)"]
+        SC["Stripe Customer\nper Tenant"]
+        SS["Stripe Subscription\n(Starter / Pro / Enterprise)"]
+        SW["Webhooks:\nupgrade, cancel,\npayment failed"]
+    end
+
+    UA & UB & UC --> LB
+    SIGNUP --> LB
+    LB -->|"tenant_slug header"| MW
+    MW --> AUTH
+    AUTH --> ROUTER
+    ROUTER -->|"tenant_id scoped queries"| RLS
+    RLS --> TA & TB2 & TC
+    ROUTER -->|"XML-RPC + company_id"| OCA & OCB & OCC
+    MW -->|"Tenant lookup"| TA
+
+    BILLING --> MW
+    SC --> SS
+    SW -->|"provision / suspend tenant"| MW
+
+    style INTERNET fill:#f8fafc,stroke:#e2e8f0
+    style EDGE fill:#eff6ff,stroke:#bfdbfe
+    style APISERVER fill:#f0fdf4,stroke:#bbf7d0
+    style DATABASE fill:#fdf4ff,stroke:#e9d5ff
+    style ODOO2 fill:#fefce8,stroke:#fde68a
+    style BILLING fill:#fff7ed,stroke:#fed7aa
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Figure 4.6 — JWT Claim Structure &amp; Tenant-Scoped RBAC</div>
+      <div class="mermaid">
+graph LR
+    subgraph JWT["🔐 JWT Token Payload"]
+        J1["tenant_id: 42"]
+        J2["restaurant_id: 7"]
+        J3["user_id: 301"]
+        J4["role: manager"]
+        J5["is_chain_admin: false"]
+        J6["plan_tier: pro"]
+        J7["exp: unix_timestamp"]
+    end
+
+    subgraph SCOPES["🔒 Access Scopes derived from JWT"]
+        S1["Chain Admin\n(is_chain_admin=true)\nAll locations in tenant"]
+        S2["Owner\n(role=owner, restaurant_id=7)\nFull access, one location"]
+        S3["Manager\n(role=manager, restaurant_id=7)\nOps access, one location"]
+        S4["Chef\n(role=chef, restaurant_id=7)\nMenu + inventory, one location"]
+        S5["Staff\n(role=staff, restaurant_id=7)\nPOS only, one location"]
+    end
+
+    subgraph CHAIN["🏷️ Chain-Level Views (chain_admin only)"]
+        C1["Cross-location P&L rollup"]
+        C2["Aggregate review dashboard"]
+        C3["Chain-wide inventory report"]
+        C4["User management\n(all locations)"]
+        C5["Plan + billing settings"]
+    end
+
+    JWT --> SCOPES
+    S1 --> CHAIN
+
+    style JWT fill:#fef3c7,stroke:#f59e0b
+    style SCOPES fill:#dbeafe,stroke:#3b82f6
+    style CHAIN fill:#d1fae5,stroke:#10b981
+      </div>
+    </div>
+  </div>
+
+  <!-- Integration table -->
+  <div class="sub">
+    <h3>4.6 · External Integration Reference</h3>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <table class="int-tbl">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Purpose</th>
+            <th>Build</th>
+            <th>Auth</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Anthropic Claude</strong></td><td>Recipe AI, OCR, sentiment, digest, NL query, anomaly</td><td><span class="tag">Build 2–5</span></td><td>API key (env)</td></tr>
+          <tr><td><strong>Stripe + Terminal</strong></td><td>Card payments, terminal reader, webhooks (payouts, disputes)</td><td><span class="tag">Build 3</span></td><td>Publishable + secret keys</td></tr>
+          <tr><td><strong>Plaid</strong></td><td>Bank account linking, ACH payment initiation, transaction feeds</td><td><span class="tag">Build 4</span></td><td>Client ID + secret (sandbox → prod)</td></tr>
+          <tr><td><strong>Gusto / ADP</strong></td><td>Payroll runs, direct deposit, tax filings, W-2s, 1099s</td><td><span class="tag">Build 4</span></td><td>OAuth partner access</td></tr>
+          <tr><td><strong>Avalara / TaxJar</strong></td><td>Sales tax rates at POS, monthly remittance, auto-filing</td><td><span class="tag">Build 4</span></td><td>API key</td></tr>
+          <tr><td><strong>AWS Textract</strong></td><td>Invoice OCR (fallback from Claude vision)</td><td><span class="tag">Build 4</span></td><td>IAM role / access key</td></tr>
+          <tr><td><strong>Cloudflare R2 / AWS S3</strong></td><td>Menu item images, receipts, invoice PDFs</td><td><span class="tag">Build 2</span></td><td>Access key + secret</td></tr>
+          <tr><td><strong>Edamam / USDA</strong></td><td>Nutrition analysis (calories, macros, allergens) per recipe</td><td><span class="tag">Build 2</span></td><td>API key (Edamam) or public (USDA)</td></tr>
+          <tr><td><strong>Google Business Profile</strong></td><td>Read + respond to Google reviews</td><td><span class="tag">Build 5</span></td><td>OAuth 2.0 (GCP project)</td></tr>
+          <tr><td><strong>Yelp Fusion</strong></td><td>Read Yelp reviews for sentiment</td><td><span class="tag">Build 5</span></td><td>API key</td></tr>
+          <tr><td><strong>TripAdvisor Content</strong></td><td>Read + respond to TA reviews</td><td><span class="tag">Build 5</span></td><td>API key (application required)</td></tr>
+          <tr><td><strong>OpenTable Partner</strong></td><td>Bidirectional reservation sync</td><td><span class="tag">Build 5</span></td><td>Partner OAuth (application required)</td></tr>
+          <tr><td><strong>Resy Partner</strong></td><td>Bidirectional reservation sync</td><td><span class="tag">Build 5</span></td><td>Partner OAuth (application required)</td></tr>
+          <tr><td><strong>Twilio</strong></td><td>NPS surveys via SMS, waitlist notifications, receipt SMS</td><td><span class="tag">Build 4–5</span></td><td>SID + auth token</td></tr>
+          <tr><td><strong>SendGrid</strong></td><td>Email: digest, pay stubs, loyalty, birthday rewards, invoices</td><td><span class="tag">Build 4–5</span></td><td>API key + verified sender domain</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /section 4 -->
+
+<!-- ════════════════════════════════════════════════
+     SECTION 5 — SECURITY ARCHITECTURE
+═════════════════════════════════════════════════ -->
+<div class="section" id="security">
+  <div class="sec-hdr">
+    <div class="sec-num">5</div>
+    <h2>Security Architecture</h2>
+  </div>
+  <p style="color:var(--muted);max-width:820px;margin-bottom:28px;">Security is built into every layer — not bolted on. As a SaaS platform handling PII, payment data, payroll, and financial records across multiple tenants, Restauro must meet PCI DSS, GDPR/CCPA, and SOC 2 Type II standards. The principles below apply from day one, not just at launch.</p>
+
+  <!-- 5.1 Defense in Depth -->
+  <div class="sub" id="sec-layers">
+    <h3>5.1 · Defense-in-Depth: Security Layers</h3>
+    <p>Security is enforced at seven distinct layers. A breach of any single layer does not compromise the system as a whole.</p>
+    <div class="card">
+      <div class="card-label">Figure 5.1 — Defense-in-Depth Security Architecture</div>
+      <div class="mermaid">
+graph TB
+    subgraph L1["Layer 1 — Edge &amp; Network"]
+        E1["Cloudflare WAF\n(OWASP ruleset, DDoS protection)"]
+        E2["TLS 1.3 everywhere\n(HSTS enforced, no TLS 1.0/1.1)"]
+        E3["VPC: DB + Redis in private subnets\n(no public internet access)"]
+        E4["Rate limiting per tenant\nper IP per endpoint"]
+    end
+
+    subgraph L2["Layer 2 — Authentication"]
+        A1["JWT (short-lived 15 min)\n+ Refresh tokens (7 days, rotated)"]
+        A2["MFA enforced for\nOwner + Manager roles\n(TOTP / SMS)"]
+        A3["OAuth 2.0 for\nthird-party integrations\n(Google, OpenTable, Resy)"]
+        A4["Brute-force lockout\n(5 failed attempts → 15 min lock)"]
+    end
+
+    subgraph L3["Layer 3 — Authorization"]
+        Z1["Tenant middleware:\ntenant_id injected on every request"]
+        Z2["Role-based access control\n(Owner / Manager / Chef / Staff\n+ Chain Admin)"]
+        Z3["PostgreSQL Row-Level Security\n(cross-tenant reads impossible\nat DB layer)"]
+        Z4["Odoo record rules\nscoped to company + restaurant"]
+    end
+
+    subgraph L4["Layer 4 — Application"]
+        AP1["Pydantic v2 input validation\n(all API inputs strictly typed)"]
+        AP2["ORM-only queries\n(no raw SQL — prevents SQLi)"]
+        AP3["Output encoding\n(XSS prevention in PWA + QR menu)"]
+        AP4["CORS locked to\ntenant subdomain origins only"]
+        AP5["Content Security Policy\nstrict-src headers"]
+        AP6["Dependency scanning\n(Dependabot + pip-audit + npm audit)"]
+    end
+
+    subgraph L5["Layer 5 — Data"]
+        D1["Encryption at rest:\nPostgres LUKS / RDS encryption\nR2/S3 server-side AES-256"]
+        D2["Field-level encryption\nfor PII: email, phone, DOB,\nbank account tokens"]
+        D3["Secrets never in code:\nAWS Secrets Manager / Doppler\n.env never committed"]
+        D4["Tokenization:\nno raw card data stored\n(Stripe handles all PAN)"]
+    end
+
+    subgraph L6["Layer 6 — Payments (PCI DSS)"]
+        P1["Stripe handles all card data\n(Restauro is SAQ-A / SAQ-A-EP)"]
+        P2["Stripe Terminal:\nE2E encrypted hardware reader"]
+        P3["No card numbers, CVVs,\nor mag-stripe data in any log"]
+        P4["Plaid for bank ACH:\ntokenized account refs only"]
+    end
+
+    subgraph L7["Layer 7 — Audit &amp; Detection"]
+        AU1["Immutable audit_log:\nevery financial + PII action\nrecorded with before/after JSON"]
+        AU2["Anomaly detection:\nspike in voids, failed logins,\nunusual data exports"]
+        AU3["SIEM alerting:\nreal-time push to Owner\non critical events"]
+        AU4["Annual pen test\n+ automated DAST in CI"]
+    end
+
+    L1 --> L2 --> L3 --> L4 --> L5
+    L5 --> L6
+    L1 & L2 & L3 & L4 & L5 & L6 --> L7
+
+    style L1 fill:#eff6ff,stroke:#bfdbfe
+    style L2 fill:#f0fdf4,stroke:#bbf7d0
+    style L3 fill:#fefce8,stroke:#fde68a
+    style L4 fill:#fdf4ff,stroke:#e9d5ff
+    style L5 fill:#fff7ed,stroke:#fed7aa
+    style L6 fill:#fef2f2,stroke:#fecaca
+    style L7 fill:#f1f5f9,stroke:#cbd5e1
+      </div>
+    </div>
+  </div>
+
+  <!-- 5.2 AuthN / AuthZ Flow -->
+  <div class="sub" id="sec-authn">
+    <h3>5.2 · Authentication &amp; Authorization Flow</h3>
+    <div class="card">
+      <div class="card-label">Figure 5.2 — AuthN / AuthZ Request Lifecycle</div>
+      <div class="mermaid">
+sequenceDiagram
+    participant U as User (PWA / POS)
+    participant CF as Cloudflare WAF
+    participant API as FastAPI
+    participant TM as Tenant Middleware
+    participant DB as PostgreSQL (RLS)
+    participant OD as Odoo
+
+    Note over U,CF: Login
+    U->>CF: POST tenant.restauro.app/api/auth/login
+    CF->>CF: WAF rules check (rate limit, geo, bot score)
+    CF->>API: Forward (clean request)
+    API->>OD: Validate credentials via XML-RPC auth
+    OD-->>API: User record + role
+    API->>API: Issue JWT (tenant_id, restaurant_id, role, exp=15m)\n+ Refresh token (HttpOnly cookie, 7d)
+    API-->>U: JWT + Set-Cookie: refresh_token
+
+    Note over U,DB: Authenticated request
+    U->>CF: GET /api/orders (Authorization: Bearer JWT)
+    CF->>API: Forward
+    API->>API: Verify JWT signature + expiry
+    API->>TM: Extract tenant_id, restaurant_id, role from claims
+    TM->>DB: SET LOCAL app.tenant_id = 42 (RLS context)
+    DB->>DB: RLS policy: WHERE tenant_id = current_setting(app.tenant_id)
+    DB-->>API: Only tenant 42 rows returned
+    API-->>U: Scoped response
+
+    Note over U,API: Token refresh
+    U->>API: POST /api/auth/refresh (cookie: refresh_token)
+    API->>DB: Validate refresh token (not revoked)
+    API->>API: Issue new JWT (15m) + rotate refresh token
+    API-->>U: New JWT + new refresh cookie
+      </div>
+    </div>
+  </div>
+
+  <!-- 5.3 Data Classification -->
+  <div class="sub" id="sec-data">
+    <h3>5.3 · Data Classification &amp; Protection</h3>
+    <div class="card">
+      <div class="card-label">Figure 5.3 — Data Classification Matrix &amp; Controls</div>
+      <div class="mermaid">
+graph LR
+    subgraph C1["🔴 Critical — Highest Protection"]
+        CR1["Payment card data\n→ Never stored (Stripe tokenized)"]
+        CR2["Bank account numbers\n→ Plaid tokens only"]
+        CR3["Payroll data: SSN, W-4\n→ Gusto/ADP hold; Restauro stores ref only"]
+        CR4["Tenant master password\n→ bcrypt hashed, never logged"]
+    end
+
+    subgraph C2["🟠 Sensitive — Encrypted + Access Controlled"]
+        SE1["Customer PII:\nemail, phone, DOB\n→ Field-level AES-256"]
+        SE2["Employee records:\nrate, bank token, PIN\n→ Encrypted columns"]
+        SE3["Invoice PDFs\n→ R2/S3 SSE, signed URLs only"]
+        SE4["API keys (Stripe, Plaid…)\n→ Secrets Manager, never in logs"]
+    end
+
+    subgraph C3["🟡 Internal — Tenant-Scoped"]
+        IN1["Orders, recipes, inventory\n→ RLS enforced, tenant-scoped"]
+        IN2["Financial reports\n→ Owner + Manager only"]
+        IN3["AI prompts + responses\n→ Logged to ai_suggestion, tenant-scoped"]
+        IN4["Audit logs\n→ Immutable, append-only"]
+    end
+
+    subgraph C4["🟢 Public — No Auth Required"]
+        PU1["QR menu content\n→ Active menu items only"]
+        PU2["Restaurant name, hours\n→ Public profile"]
+        PU3["Health check endpoint\n→ /health (no data)"]
+    end
+
+    subgraph CONTROLS["🛡️ Applied Controls"]
+        CO1["TLS 1.3 in transit\nfor all tiers"]
+        CO2["AES-256 at rest\nfor C1 + C2"]
+        CO3["RLS + RBAC\nfor C3"]
+        CO4["CDN cache only\nfor C4"]
+    end
+
+    C1 & C2 --> CO1 & CO2
+    C3 --> CO1 & CO3
+    C4 --> CO4
+      </div>
+    </div>
+  </div>
+
+  <!-- 5.4 Compliance -->
+  <div class="sub" id="sec-compliance">
+    <h3>5.4 · Compliance Framework</h3>
+    <div class="card">
+      <div class="card-label">Figure 5.4 — Compliance Coverage Map</div>
+      <div class="mermaid">
+graph TB
+    subgraph PCI["💳 PCI DSS (Payments)"]
+        P1["SAQ-A scope:\nStripe JS + Terminal handle\nall cardholder data"]
+        P2["No PAN, CVV, or track data\nin Restauro systems or logs"]
+        P3["Stripe Terminal:\npoint-to-point encrypted\nhardware readers"]
+        P4["Quarterly ASV scans\nannual pen test"]
+    end
+
+    subgraph GDPR["🇪🇺 GDPR / CCPA (Privacy)"]
+        G1["Consent flags on every\ncustomer record\n(marketing, SMS, email)"]
+        G2["Right to deletion:\n/api/customers/id/delete\npurges or anonymises all PII"]
+        G3["Data export:\n/api/customers/id/export\nreturns JSON of all held data"]
+        G4["Data residency option:\nEU tenants → EU Postgres region"]
+        G5["Breach notification:\n72h to supervisory authority\n(automated alerting)"]
+    end
+
+    subgraph SOC2["🔐 SOC 2 Type II (Trust Services)"]
+        S1["Security: WAF, MFA,\nencryption, pen test"]
+        S2["Availability: 99.9% SLA,\nmulti-AZ deployment,\nauto-failover"]
+        S3["Confidentiality: RLS,\nRBAC, data classification"]
+        S4["Processing Integrity:\nimmutable audit log,\nfinancial reconciliation"]
+        S5["Privacy: GDPR controls\n+ retention policies"]
+    end
+
+    subgraph RETAIN["🗓️ Data Retention Policies"]
+        R1["Transaction records: 7 years\n(tax / audit requirement)"]
+        R2["Customer PII: until\ndeletion request or 3yr inactivity"]
+        R3["Audit logs: 3 years\nimmutable (append-only table)"]
+        R4["AI prompts/responses: 90 days\nthen purged"]
+        R5["Security logs: 1 year\n(SIEM retention)"]
+    end
+
+    style PCI fill:#fef2f2,stroke:#fecaca
+    style GDPR fill:#eff6ff,stroke:#bfdbfe
+    style SOC2 fill:#f0fdf4,stroke:#bbf7d0
+    style RETAIN fill:#fefce8,stroke:#fde68a
+      </div>
+    </div>
+  </div>
+
+  <!-- 5.5 Security CI/CD -->
+  <div class="sub" id="sec-cicd">
+    <h3>5.5 · Security in the CI/CD Pipeline</h3>
+    <p>Security gates run automatically on every pull request and on every production deployment. No merge can bypass these checks.</p>
+    <div class="card">
+      <div class="card-label">Figure 5.5 — Secure CI/CD Pipeline</div>
+      <div class="mermaid">
+flowchart LR
+    PR["Pull Request\nopened"] --> L["Lint\n(Ruff, ESLint)"]
+    L --> T["Unit + Integration\nTests"]
+    T --> TC["Type Check\n(mypy, tsc --strict)"]
+    TC --> SA["Static Analysis\n(Bandit for Python\nESLint security rules)"]
+    SA --> DEP["Dependency Scan\n(pip-audit, npm audit\nDependabot alerts)"]
+    DEP --> SEC["Secret Scan\n(gitleaks — blocks commit\nif key pattern detected)"]
+    SEC --> DAST["DAST Scan\n(OWASP ZAP\non staging env)"]
+    DAST --> PASS{"All gates\npassed?"}
+    PASS -->|Yes| MERGE["✅ Merge allowed\nto develop"]
+    PASS -->|No| BLOCK["🚫 Merge blocked\nreview required"]
+
+    MERGE --> DEPLOY["Deploy to staging"]
+    DEPLOY --> SMOKE["Smoke tests\n+ auth flow tests"]
+    SMOKE --> PROD["Deploy to production\n(blue-green, zero downtime)"]
+    PROD --> MONITOR["SIEM monitoring\n+ anomaly alerts live"]
+
+    style PR fill:#dbeafe,stroke:#3b82f6
+    style MERGE fill:#d1fae5,stroke:#10b981
+    style BLOCK fill:#fee2e2,stroke:#ef4444
+    style PROD fill:#fef3c7,stroke:#f59e0b
+      </div>
+    </div>
+  </div>
+
+  <!-- 5.6 Threat model quick reference -->
+  <div class="sub" id="sec-threats">
+    <h3>5.6 · Threat Model — Key Risks &amp; Mitigations</h3>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <table class="int-tbl">
+        <thead>
+          <tr><th>Threat</th><th>Attack Vector</th><th>Mitigation</th><th>Residual Risk</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Cross-tenant data leak</strong></td><td>Tenant_id missing from query</td><td>PostgreSQL RLS + middleware always sets context; integration tests assert isolation</td><td>Low</td></tr>
+          <tr><td><strong>Credential theft</strong></td><td>Phishing, weak passwords</td><td>MFA enforced for Owner/Manager; bcrypt passwords; brute-force lockout</td><td>Low</td></tr>
+          <tr><td><strong>JWT forgery</strong></td><td>Weak signing key</td><td>RS256 asymmetric signing; keys rotated quarterly; short 15-min expiry</td><td>Very Low</td></tr>
+          <tr><td><strong>SQL injection</strong></td><td>Malicious API input</td><td>Pydantic validation on all inputs; ORM-only queries; parameterised statements</td><td>Very Low</td></tr>
+          <tr><td><strong>PII exfiltration</strong></td><td>Compromised staff account</td><td>Field-level encryption; RBAC limits PII access; export endpoints require Owner role + MFA re-auth</td><td>Low</td></tr>
+          <tr><td><strong>Card data breach</strong></td><td>Network intercept / server compromise</td><td>Stripe SAQ-A scope; no PAN ever touches Restauro servers; Terminal E2EE</td><td>Very Low</td></tr>
+          <tr><td><strong>Insider fraud (void abuse)</strong></td><td>Staff over-voiding orders</td><td>Manager PIN required for voids &gt;$20; void rate anomaly detection; immutable audit log</td><td>Low</td></tr>
+          <tr><td><strong>Supply chain attack</strong></td><td>Malicious npm / PyPI package</td><td>Dependabot + pip-audit + npm audit in CI; pinned lockfiles; Dependabot auto-PRs</td><td>Medium</td></tr>
+          <tr><td><strong>API key exposure</strong></td><td>Committed to git</td><td>gitleaks pre-commit hook + CI scan; all keys in Secrets Manager; .env never committed</td><td>Low</td></tr>
+          <tr><td><strong>DDoS</strong></td><td>Volume attack on API</td><td>Cloudflare DDoS protection; rate limiting per tenant/IP; auto-scaling backend</td><td>Low</td></tr>
+          <tr><td><strong>Subdomain takeover</strong></td><td>Dangling DNS on deprovisioned tenant</td><td>DNS CNAME removed immediately on tenant deactivation; automated check post-offboard</td><td>Low</td></tr>
+          <tr><td><strong>Prompt injection (AI)</strong></td><td>Malicious review text sent to Claude</td><td>Reviews passed as data not instructions; system prompt pinned; Claude output parsed as JSON only</td><td>Low</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /section 5 -->
+
+</div><!-- /wrap -->
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    securityLevel: 'loose',
+    flowchart: { curve: 'basis', padding: 20 },
+    er: { diagramPadding: 20 },
+    sequence: { diagramMarginX: 20, diagramMarginY: 10 }
+  });
+</script>
+</body>
+</html>

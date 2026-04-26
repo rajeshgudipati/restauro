@@ -1,0 +1,26 @@
+{
+    'name': 'Restauro Core',
+    'version': '17.0.1.0.0',
+    'category': 'Restaurant',
+    'summary': 'Core foundation for the Restauro restaurant management platform.',
+    'author': 'Restauro',
+    'depends': ['base', 'purchase', 'stock', 'hr', 'mail'],
+    'data': [
+        'security/restauro_security.xml',
+        'security/ir.model.access.csv',
+        'views/restauro_restaurant_views.xml',
+        'views/restauro_supply_ratio_views.xml',
+        'views/restauro_cost_history_views.xml',
+        'views/restauro_agent_run_views.xml',
+        'views/res_partner_views.xml',
+        'views/product_template_views.xml',
+        'views/menus.xml',
+        'data/supply_ratio_data.xml',
+    ],
+    'demo': [
+        'demo/demo_users.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

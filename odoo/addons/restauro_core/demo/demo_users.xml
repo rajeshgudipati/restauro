@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Demo users — loaded only when the database is created with "Load demonstration data" checked.
+    Passwords are set to "demo" for all users. Remove or disable before any production use.
+-->
+<odoo noupdate="1">
+
+    <record id="user_owner_demo" model="res.users">
+        <field name="name">Demo Owner</field>
+        <field name="login">owner@demo</field>
+        <field name="password">demo</field>
+        <field name="groups_id" eval="[
+            (4, ref('base.group_user')),
+            (4, ref('restauro_core.group_restauro_owner')),
+        ]"/>
+    </record>
+
+    <record id="user_manager_demo" model="res.users">
+        <field name="name">Demo Manager</field>
+        <field name="login">manager@demo</field>
+        <field name="password">demo</field>
+        <field name="groups_id" eval="[
+            (4, ref('base.group_user')),
+            (4, ref('restauro_core.group_restauro_manager')),
+        ]"/>
+    </record>
+
+    <record id="user_chef_demo" model="res.users">
+        <field name="name">Demo Chef</field>
+        <field name="login">chef@demo</field>
+        <field name="password">demo</field>
+        <field name="groups_id" eval="[
+            (4, ref('base.group_user')),
+            (4, ref('restauro_core.group_restauro_chef')),
+        ]"/>
+    </record>
+
+    <record id="user_staff_demo" model="res.users">
+        <field name="name">Demo Staff</field>
+        <field name="login">staff@demo</field>
+        <field name="password">demo</field>
+        <field name="groups_id" eval="[
+            (4, ref('base.group_user')),
+            (4, ref('restauro_core.group_restauro_staff')),
+        ]"/>
+    </record>
+
+</odoo>
