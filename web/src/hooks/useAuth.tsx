@@ -50,14 +50,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(email: string, password: string) {
-    const params = new URLSearchParams();
-    params.set("username", email);
-    params.set("password", password);
-    const resp = await api.post<LoginResponse>("/api/auth/login", params, {
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    const resp = await api.post<LoginResponse>("/api/auth/login", {
+      login: email,
+      password,
     });
     storeTokens(resp.data.access_token, resp.data.refresh_token);
-    setState({ user: resp.data.user, isLoading: false });
+    const payload = decodePayload(resp.data.access_token);
+    if (!payload) throw new Error("Invalid token received");
+    setState({
+      user: {
+        user_id: payload.user_id,
+        login: payload.sub,
+        name: payload.name,
+        role: payload.role,
+      },
+      isLoading: false,
+    });
   }
 
   function logout() {

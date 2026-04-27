@@ -6,6 +6,7 @@ import DashboardPage from "./pages/DashboardPage";
 import MenuVersionsPage from "./pages/menu/MenuVersionsPage";
 import MenuIntakePage from "./pages/menu/MenuIntakePage";
 import MenuValidatePage from "./pages/menu/MenuValidatePage";
+import BomReviewPage from "./pages/menu/BomReviewPage";
 
 export default function App() {
   return (
@@ -21,6 +22,10 @@ export default function App() {
             <Route
               path="/menu/intake/:intakeId/validate"
               element={<MenuValidatePage />}
+            />
+            <Route
+              path="/menu/versions/:versionId/bom"
+              element={<BomReviewPage />}
             />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -9,7 +9,6 @@ export interface LoginResponse {
   access_token: string;
   refresh_token: string;
   token_type: string;
-  user: UserInfo;
 }
 
 export interface IntakeSubmitResponse {
@@ -48,4 +47,38 @@ export interface MenuVersion {
 export interface ActivateVersionResponse {
   version_id: number;
   status: string;
+}
+
+export interface BomLine {
+  id: number;
+  menu_item_id: number;
+  item_name: string;
+  ingredient_name: string;
+  quantity_per_portion: number;
+  unit: string;
+  wastage_factor: number;
+  net_quantity_per_portion: number;
+  ai_confidence: number;
+  chef_confirmed: boolean;
+  confirmed_at: string | null;
+}
+
+export interface BomResponse {
+  menu_version_id: number;
+  extraction_status: string;
+  total_lines: number;
+  confirmed_lines: number;
+  high_confidence_pending: number;
+  lines: BomLine[];
+}
+
+export interface BomRunStatus {
+  menu_version_id: number;
+  run_id?: number;
+  status: string;
+  total_items?: number;
+  confirmed_count?: number;
+  started_at?: string;
+  completed_at?: string;
+  failure_reason?: string;
 }

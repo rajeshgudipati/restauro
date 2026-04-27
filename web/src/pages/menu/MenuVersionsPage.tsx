@@ -123,9 +123,12 @@ function VersionCard({
             📲 QR Code
           </a>
         )}
-        <button className="border border-slate-300 hover:bg-slate-50 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-          View items
-        </button>
+        <a
+          href={`/menu/versions/${version.id}/bom`}
+          className="border border-slate-300 hover:bg-slate-50 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
+        >
+          🧪 BOM Review
+        </a>
       </div>
     </div>
   );
