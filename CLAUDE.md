@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Status
+## Project Status.
 
 Restauro is currently in the **pre-build documentation phase** — all architecture is designed and documented, but no code exists yet. The `files/` directory contains 13 sequential build specs; begin with `files/00-pre-build.md` before any build-specific file.
 
