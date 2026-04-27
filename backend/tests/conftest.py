@@ -161,11 +161,88 @@ def bootstrap_tables():
                 allergens_json      TEXT,
                 dietary_flags_json  TEXT,
                 image_url           VARCHAR,
+                food_cost           NUMERIC(12, 4),
+                food_cost_pct       NUMERIC(6, 2),
                 create_uid          INTEGER,
                 create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
                 write_uid           INTEGER,
                 write_date          TIMESTAMP WITH TIME ZONE
             )
+        """)
+
+        # ── Build 3 tables ────────────────────────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_bom_line (
+                id                        SERIAL PRIMARY KEY,
+                menu_version_id           INTEGER,
+                menu_item_id              INTEGER,
+                product_id                INTEGER,
+                ingredient_name           VARCHAR NOT NULL,
+                quantity_per_portion      NUMERIC(12, 4) NOT NULL,
+                unit                      VARCHAR NOT NULL,
+                wastage_factor            NUMERIC(12, 3) DEFAULT 1.0,
+                net_quantity_per_portion  NUMERIC(12, 4),
+                ai_confidence             NUMERIC(4, 3),
+                chef_confirmed            BOOLEAN DEFAULT FALSE,
+                confirmed_by              INTEGER,
+                confirmed_at              TIMESTAMP WITH TIME ZONE,
+                create_uid                INTEGER,
+                create_date               TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid                 INTEGER,
+                write_date                TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_bom_extraction_run (
+                id                SERIAL PRIMARY KEY,
+                menu_version_id   INTEGER,
+                triggered_by      INTEGER,
+                started_at        TIMESTAMP WITH TIME ZONE,
+                completed_at      TIMESTAMP WITH TIME ZONE,
+                total_items       INTEGER DEFAULT 0,
+                confirmed_count   INTEGER DEFAULT 0,
+                status            VARCHAR NOT NULL DEFAULT 'running',
+                failure_reason    TEXT,
+                prompt_tokens     INTEGER DEFAULT 0,
+                completion_tokens INTEGER DEFAULT 0,
+                latency_ms        INTEGER DEFAULT 0,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        # product_template + product_product stubs — needed for food cost joins
+        cur.execute("SELECT to_regclass('public.product_template')")
+        if cur.fetchone()[0] is None:
+            cur.execute("""
+                CREATE TABLE product_template (
+                    id             SERIAL PRIMARY KEY,
+                    name           VARCHAR NOT NULL DEFAULT 'Product',
+                    standard_price NUMERIC(12, 4) DEFAULT 0
+                );
+            """)
+        else:
+            cur.execute("""
+                ALTER TABLE product_template
+                ADD COLUMN IF NOT EXISTS standard_price NUMERIC(12, 4) DEFAULT 0
+            """)
+
+        cur.execute("SELECT to_regclass('public.product_product')")
+        if cur.fetchone()[0] is None:
+            cur.execute("""
+                CREATE TABLE product_product (
+                    id               SERIAL PRIMARY KEY,
+                    product_tmpl_id  INTEGER REFERENCES product_template(id)
+                );
+            """)
+
+        # restauro_restaurant needs timezone column (added in Build 3)
+        cur.execute("""
+            ALTER TABLE restauro_restaurant
+            ADD COLUMN IF NOT EXISTS timezone VARCHAR DEFAULT 'UTC'
         """)
 
     conn.close()

@@ -28,3 +28,9 @@ access_ai_suggestion_owner,ai_suggestion.owner,model_restauro_ai_suggestion,rest
 access_ai_suggestion_manager,ai_suggestion.manager,model_restauro_ai_suggestion,restauro_core.group_restauro_manager,1,0,0,0
 access_audit_log_owner,audit_log.owner,model_restauro_audit_log,restauro_core.group_restauro_owner,1,1,1,0
 access_audit_log_manager,audit_log.manager,model_restauro_audit_log,restauro_core.group_restauro_manager,1,1,1,0
+access_bom_line_owner,bom_line.owner,model_restauro_menu_bom_line,restauro_core.group_restauro_owner,1,1,1,1
+access_bom_line_manager,bom_line.manager,model_restauro_menu_bom_line,restauro_core.group_restauro_manager,1,1,1,0
+access_bom_line_chef,bom_line.chef,model_restauro_menu_bom_line,restauro_core.group_restauro_chef,1,1,1,0
+access_bom_run_owner,bom_run.owner,model_restauro_bom_extraction_run,restauro_core.group_restauro_owner,1,1,1,1
+access_bom_run_manager,bom_run.manager,model_restauro_bom_extraction_run,restauro_core.group_restauro_manager,1,1,1,0
+access_bom_run_chef,bom_run.chef,model_restauro_bom_extraction_run,restauro_core.group_restauro_chef,1,0,0,0

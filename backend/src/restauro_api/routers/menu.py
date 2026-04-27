@@ -22,6 +22,45 @@ from restauro_api.config import Settings, get_settings
 
 router = APIRouter(prefix="/api", tags=["menu"])
 
+# Known JS-rendered / anti-bot platforms that reliably block scraping
+_UNSUPPORTED_HOSTS = {
+    "toasttab.com", "squareup.com", "clover.com",
+    "opentable.com", "yelp.com", "doordash.com",
+}
+
+
+def _scrape_url(url: str) -> str | None:
+    """Fetch a URL and extract visible menu-like text. Returns None on failure."""
+    import re  # noqa: PLC0415
+    from urllib.parse import urlparse  # noqa: PLC0415
+
+    import httpx  # noqa: PLC0415
+    from bs4 import BeautifulSoup  # noqa: PLC0415
+
+    host = urlparse(url).hostname or ""
+    if any(host.endswith(bad) for bad in _UNSUPPORTED_HOSTS):
+        return None
+
+    try:
+        resp = httpx.get(
+            url,
+            timeout=10,
+            follow_redirects=True,
+            headers={"User-Agent": "Restauro-MenuScraper/1.0"},
+        )
+        resp.raise_for_status()
+    except Exception:  # noqa: BLE001
+        return None
+
+    soup = BeautifulSoup(resp.text, "html.parser")
+    for tag in soup(["script", "style", "nav", "footer", "header"]):
+        tag.decompose()
+
+    text = soup.get_text(separator="\n")
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return text if len(text) > 50 else None
+
+
 # ── DB helper ─────────────────────────────────────────────────────────────────
 
 def _conn(settings: Settings):
@@ -33,7 +72,7 @@ def _conn(settings: Settings):
 @router.post("/menu/intake", status_code=status.HTTP_202_ACCEPTED)
 def submit_menu_intake(
     restaurant_id: int = Form(...),
-    input_type: str = Form(..., pattern="^(text|pdf)$"),
+    input_type: str = Form(..., pattern="^(text|pdf|image|url)$"),
     raw_content: str | None = Form(default=None),
     file: UploadFile | None = File(default=None),
     user: dict = Depends(require_role("owner", "manager")),
@@ -52,7 +91,7 @@ def submit_menu_intake(
             )
         raw_content_url = None
 
-    else:  # pdf
+    elif input_type == "pdf":
         if not file:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -69,6 +108,54 @@ def submit_menu_intake(
         dest.write_bytes(file.file.read())
         raw_content_url = f"file://{dest}"
         raw_content = None
+
+    elif input_type == "image":
+        if not file:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="file upload required for image intake",
+            )
+        if file.size and file.size > 20 * 1024 * 1024:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Image must be ≤ 20 MB",
+            )
+        if not file.content_type or not file.content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="File must be an image (JPEG, PNG, WebP, etc.)",
+            )
+        upload_dir = Path(settings.upload_dir)
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        dest = upload_dir / file.filename
+        dest.write_bytes(file.file.read())
+        raw_content_url = f"file://{dest}"
+        raw_content = None
+
+    else:  # url
+        if not raw_content or not raw_content.strip():
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="raw_content (URL) is required for url intake",
+            )
+        url = raw_content.strip()
+        if not url.startswith(("http://", "https://")):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Must be a valid http/https URL",
+            )
+        scraped = _scrape_url(url)
+        if not scraped:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    "Could not extract menu text from that URL. "
+                    "The page may be JS-rendered or protected. "
+                    "Try copying the menu text and using 'paste text' instead."
+                ),
+            )
+        raw_content_url = url
+        raw_content = scraped
 
     conn = _conn(settings)
     try:

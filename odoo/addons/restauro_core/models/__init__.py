@@ -11,3 +11,6 @@ from . import restauro_menu_category
 from . import restauro_menu_item
 from . import restauro_ai_suggestion
 from . import restauro_audit_log
+# Build 3 — ingredient BOM
+from . import restauro_menu_bom_line
+from . import restauro_bom_extraction_run
