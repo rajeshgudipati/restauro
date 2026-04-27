@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ── Menu Intake ───────────────────────────────────────────────────────── -->
+    <record id="view_menu_intake_list" model="ir.ui.view">
+        <field name="name">restauro.menu_intake.list</field>
+        <field name="model">restauro.menu_intake</field>
+        <field name="arch" type="xml">
+            <tree string="Menu Intakes" default_order="create_date desc"
+                  decoration-success="status == 'approved'"
+                  decoration-danger="status == 'failed'"
+                  decoration-info="status == 'validated'">
+                <field name="create_date" string="Submitted"/>
+                <field name="restaurant_id"/>
+                <field name="input_type"/>
+                <field name="validation_score"/>
+                <field name="status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_menu_intake_form" model="ir.ui.view">
+        <field name="name">restauro.menu_intake.form</field>
+        <field name="model">restauro.menu_intake</field>
+        <field name="arch" type="xml">
+            <form string="Menu Intake">
+                <header>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="pending,parsed,validated,approved"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="restaurant_id"/>
+                            <field name="input_type"/>
+                            <field name="validation_score"/>
+                            <field name="menu_version_id"/>
+                        </group>
+                        <group>
+                            <field name="celery_task_id"/>
+                            <field name="raw_content_url"/>
+                            <field name="failure_reason"
+                                   invisible="status != 'failed'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Raw Content" invisible="input_type != 'text'">
+                            <field name="raw_content"/>
+                        </page>
+                        <page string="Parsed JSON">
+                            <field name="parsed_json"/>
+                        </page>
+                        <page string="Validation Flags">
+                            <field name="validation_flags_json"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_menu_intake" model="ir.actions.act_window">
+        <field name="name">Menu Intakes</field>
+        <field name="res_model">restauro.menu_intake</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- ── Menu Version ──────────────────────────────────────────────────────── -->
+    <record id="view_menu_version_list" model="ir.ui.view">
+        <field name="name">restauro.menu_version.list</field>
+        <field name="model">restauro.menu_version</field>
+        <field name="arch" type="xml">
+            <tree string="Menu Versions"
+                  decoration-success="status == 'active'"
+                  decoration-muted="status == 'archived'">
+                <field name="name"/>
+                <field name="restaurant_id"/>
+                <field name="status"/>
+                <field name="effective_from"/>
+                <field name="effective_to"/>
+                <field name="activated_by"/>
+                <field name="activated_at"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_menu_version_form" model="ir.ui.view">
+        <field name="name">restauro.menu_version.form</field>
+        <field name="model">restauro.menu_version</field>
+        <field name="arch" type="xml">
+            <form string="Menu Version">
+                <header>
+                    <button name="action_activate" type="object"
+                            string="Activate" class="btn-primary"
+                            invisible="status != 'draft'"
+                            groups="restauro_core.group_restauro_owner"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="draft,active,archived"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="restaurant_id"/>
+                            <field name="status"/>
+                        </group>
+                        <group>
+                            <field name="effective_from"/>
+                            <field name="effective_to"/>
+                            <field name="activated_by"/>
+                            <field name="activated_at"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Categories">
+                            <field name="category_ids">
+                                <tree editable="bottom">
+                                    <field name="display_order"/>
+                                    <field name="name"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_menu_version" model="ir.actions.act_window">
+        <field name="name">Menu Versions</field>
+        <field name="res_model">restauro.menu_version</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- ── AI Suggestion log ─────────────────────────────────────────────────── -->
+    <record id="view_ai_suggestion_list" model="ir.ui.view">
+        <field name="name">restauro.ai_suggestion.list</field>
+        <field name="model">restauro.ai_suggestion</field>
+        <field name="arch" type="xml">
+            <tree string="Claude API Calls" default_order="create_date desc"
+                  decoration-success="cache_hit == True">
+                <field name="create_date"/>
+                <field name="agent_name"/>
+                <field name="model"/>
+                <field name="prompt_tokens"/>
+                <field name="completion_tokens"/>
+                <field name="cache_hit"/>
+                <field name="latency_ms"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_ai_suggestion" model="ir.actions.act_window">
+        <field name="name">Claude API Log</field>
+        <field name="res_model">restauro.ai_suggestion</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <!-- ── Audit log ─────────────────────────────────────────────────────────── -->
+    <record id="view_audit_log_list" model="ir.ui.view">
+        <field name="name">restauro.audit_log.list</field>
+        <field name="model">restauro.audit_log</field>
+        <field name="arch" type="xml">
+            <tree string="Audit Log" default_order="timestamp desc">
+                <field name="timestamp"/>
+                <field name="user_id"/>
+                <field name="action"/>
+                <field name="target_model"/>
+                <field name="target_id"/>
+                <field name="reason"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_audit_log" model="ir.actions.act_window">
+        <field name="name">Audit Log</field>
+        <field name="res_model">restauro.audit_log</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+</odoo>

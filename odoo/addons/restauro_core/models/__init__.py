@@ -4,3 +4,10 @@ from . import restauro_cost_history
 from . import restauro_agent_run
 from . import res_partner
 from . import product_template
+# Build 2 — menu pipeline
+from . import restauro_menu_version
+from . import restauro_menu_intake
+from . import restauro_menu_category
+from . import restauro_menu_item
+from . import restauro_ai_suggestion
+from . import restauro_audit_log

@@ -11,6 +11,15 @@ dependencies = [
     "python-dotenv>=1.0",
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
+    "pydantic-settings>=2.0",
+    "python-jose[cryptography]>=3.3",
+    "python-multipart>=0.0.9",
+    "jinja2>=3.1",
+    "pdfplumber>=0.11",
+    "qrcode[pil]>=7.4",
+    "pillow>=10.0",
+    "aiofiles>=23.0",
+    "httpx>=0.27",
 ]
 
 [build-system]
@@ -37,7 +46,7 @@ source = ["src/restauro_api"]
 omit = ["src/restauro_api/agents/*.py"]
 
 [tool.coverage.report]
-fail_under = 60
+fail_under = 65
 
 [dependency-groups]
 dev = [

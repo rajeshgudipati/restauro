@@ -21,6 +21,27 @@
               sequence="10"
               groups="restauro_core.group_restauro_manager"/>
 
+    <!-- ── Menu ──────────────────────────────────────────────────────────────── -->
+    <menuitem id="menu_restauro_menu"
+              name="Menu"
+              parent="menu_restauro_root"
+              sequence="20"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_menu_intakes"
+              name="Intakes"
+              parent="menu_restauro_menu"
+              action="action_menu_intake"
+              sequence="10"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_menu_versions"
+              name="Versions"
+              parent="menu_restauro_menu"
+              action="action_menu_version"
+              sequence="20"
+              groups="restauro_core.group_restauro_manager"/>
+
     <!-- ── Configuration ────────────────────────────────────────────────────── -->
     <menuitem id="menu_restauro_configuration"
               name="Configuration"
@@ -62,5 +83,19 @@
               action="action_restauro_cost_history"
               sequence="20"
               groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_ai_suggestions"
+              name="Claude API Log"
+              parent="menu_restauro_monitoring"
+              action="action_ai_suggestion"
+              sequence="30"
+              groups="restauro_core.group_restauro_owner"/>
+
+    <menuitem id="menu_restauro_audit_log"
+              name="Audit Log"
+              parent="menu_restauro_monitoring"
+              action="action_audit_log"
+              sequence="40"
+              groups="restauro_core.group_restauro_owner"/>
 
 </odoo>

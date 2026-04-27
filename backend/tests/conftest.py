@@ -11,23 +11,23 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:36379/0")
 @pytest.fixture(scope="session", autouse=True)
 def bootstrap_tables():
     """
-    Ensure the tables required by tests exist.
-    - Locally: Odoo has already created them — this is a no-op.
+    Ensure all tables required by tests exist.
+    - Locally: Odoo has already created them — these are all no-ops.
     - CI: no Odoo process runs, so we create minimal stubs.
     """
     db_url = os.environ["DATABASE_URL"]
     conn = psycopg2.connect(db_url)
     conn.autocommit = True
     with conn.cursor() as cur:
-        # Only create res_users stub if the table doesn't exist yet (CI only).
+        # res_users — stub only when absent (CI)
         cur.execute("SELECT to_regclass('public.res_users')")
         if cur.fetchone()[0] is None:
             cur.execute("""
-                CREATE TABLE res_users (id SERIAL PRIMARY KEY);
-                INSERT INTO res_users VALUES (1);
+                CREATE TABLE res_users (id SERIAL PRIMARY KEY, login VARCHAR);
+                INSERT INTO res_users (id, login) VALUES (1, 'admin@test');
             """)
 
-        # Create agent_run table if absent (CI only; no-op locally).
+        # ── Build 1 tables ────────────────────────────────────────────────────
         cur.execute("""
             CREATE TABLE IF NOT EXISTS restauro_agent_run (
                 id              SERIAL PRIMARY KEY,
@@ -49,4 +49,123 @@ def bootstrap_tables():
                 write_date      TIMESTAMP WITH TIME ZONE
             )
         """)
+
+        # ── Build 2 tables ────────────────────────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_restaurant (
+                id                   SERIAL PRIMARY KEY,
+                name                 VARCHAR NOT NULL DEFAULT 'Test Restaurant',
+                restaurant_slug      VARCHAR,
+                avg_covers_per_day   INTEGER DEFAULT 0,
+                avg_covers_weekend   INTEGER DEFAULT 0,
+                seating_capacity     INTEGER DEFAULT 0,
+                create_uid           INTEGER,
+                create_date          TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid            INTEGER,
+                write_date           TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_ai_suggestion (
+                id                  SERIAL PRIMARY KEY,
+                agent_name          VARCHAR NOT NULL,
+                model               VARCHAR NOT NULL DEFAULT '',
+                prompt_tokens       INTEGER DEFAULT 0,
+                completion_tokens   INTEGER DEFAULT 0,
+                cache_hit           BOOLEAN DEFAULT FALSE,
+                latency_ms          INTEGER DEFAULT 0,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_audit_log (
+                id              SERIAL PRIMARY KEY,
+                user_id         INTEGER NOT NULL,
+                action          VARCHAR NOT NULL,
+                target_model    VARCHAR,
+                target_id       INTEGER,
+                before_json     TEXT,
+                after_json      TEXT,
+                reason          VARCHAR,
+                timestamp       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_version (
+                id              SERIAL PRIMARY KEY,
+                name            VARCHAR NOT NULL,
+                restaurant_id   INTEGER,
+                status          VARCHAR NOT NULL DEFAULT 'draft',
+                effective_from  TIMESTAMP WITH TIME ZONE,
+                effective_to    TIMESTAMP WITH TIME ZONE,
+                activated_by    INTEGER,
+                activated_at    TIMESTAMP WITH TIME ZONE,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_intake (
+                id                      SERIAL PRIMARY KEY,
+                restaurant_id           INTEGER,
+                input_type              VARCHAR NOT NULL DEFAULT 'text',
+                raw_content             TEXT,
+                raw_content_url         VARCHAR,
+                parsed_json             TEXT,
+                validation_score        INTEGER DEFAULT 0,
+                validation_flags_json   TEXT,
+                status                  VARCHAR NOT NULL DEFAULT 'pending',
+                failure_reason          TEXT,
+                menu_version_id         INTEGER,
+                celery_task_id          VARCHAR,
+                create_uid              INTEGER,
+                create_date             TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid               INTEGER,
+                write_date              TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_category (
+                id                SERIAL PRIMARY KEY,
+                menu_version_id   INTEGER,
+                name              VARCHAR NOT NULL,
+                display_order     INTEGER DEFAULT 10,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_item (
+                id                  SERIAL PRIMARY KEY,
+                category_id         INTEGER,
+                name                VARCHAR NOT NULL,
+                description         TEXT,
+                price               NUMERIC(12, 2),
+                allergens_json      TEXT,
+                dietary_flags_json  TEXT,
+                image_url           VARCHAR,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
     conn.close()

@@ -59,4 +59,4 @@ jobs:
         env:
           DATABASE_URL: postgresql://odoo:odoo@localhost:5432/restauro_dev
           REDIS_URL: redis://localhost:6379/0
-        run: uv run pytest tests/ --cov=src/restauro_api --cov-fail-under=60 -v
+        run: uv run pytest tests/ --cov=src/restauro_api --cov-fail-under=65 -v

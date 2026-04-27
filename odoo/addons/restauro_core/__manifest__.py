@@ -1,6 +1,6 @@
 {
     'name': 'Restauro Core',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.1.0',
     'category': 'Restaurant',
     'summary': 'Core foundation for the Restauro restaurant management platform.',
     'author': 'Restauro',
@@ -12,6 +12,7 @@
         'views/restauro_supply_ratio_views.xml',
         'views/restauro_cost_history_views.xml',
         'views/restauro_agent_run_views.xml',
+        'views/restauro_menu_views.xml',
         'views/res_partner_views.xml',
         'views/product_template_views.xml',
         'views/menus.xml',

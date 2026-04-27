@@ -1,0 +1,36 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    # Database
+    database_url: str = "postgresql://odoo:odoo@localhost:35432/restauro_dev"
+
+    # Odoo XML-RPC
+    odoo_url: str = "http://localhost:8069"
+    odoo_db: str = "restauro_dev"
+
+    # Redis / Celery
+    redis_url: str = "redis://localhost:36379/0"
+
+    # Anthropic
+    anthropic_api_key: str = ""
+    anthropic_model_default: str = "claude-sonnet-4-6"
+    anthropic_model_batch: str = "claude-haiku-4-5-20251001"
+
+    # JWT
+    jwt_secret: str = "change-me-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = 15
+    jwt_refresh_token_expire_days: int = 30
+
+    # File storage (Build 2: local tmp; Build 3+: R2/S3)
+    upload_dir: str = "/tmp/restauro_uploads"
+
+    model_config = {"env_file": ".env", "extra": "ignore"}
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
