@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans antialiased;
+  }
+}
+
+@layer components {
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer text-sm;
+  }
+  .sidebar-link.active {
+    @apply bg-white/15 text-white font-semibold;
+  }
+  .badge-ok {
+    @apply bg-ok-lt text-ok text-xs font-bold px-2 py-0.5 rounded-full;
+  }
+  .badge-danger {
+    @apply bg-danger-lt text-danger text-xs font-bold px-2 py-0.5 rounded-full;
+  }
+  .badge-warn {
+    @apply bg-warn-lt text-warn text-xs font-bold px-2 py-0.5 rounded-full;
+  }
+  .badge-blue {
+    @apply bg-primary-100 text-primary text-xs font-bold px-2 py-0.5 rounded-full;
+  }
+  .badge-gray {
+    @apply bg-slate-100 text-slate-500 text-xs font-bold px-2 py-0.5 rounded-full;
+  }
+  .card {
+    @apply bg-white border border-slate-200 rounded-xl p-5;
+  }
+  .val-flag {
+    @apply flex gap-3 p-4 rounded-xl mb-3 border;
+  }
+  .val-flag.error {
+    @apply bg-danger-lt border-red-200;
+  }
+  .val-flag.warning {
+    @apply bg-warn-lt border-amber-200;
+  }
+  .val-flag.info {
+    @apply bg-primary-lt border-blue-200;
+  }
+  .step-bar-step {
+    @apply flex items-center gap-2 text-sm font-medium text-slate-400;
+  }
+  .step-bar-step.active {
+    @apply text-primary font-bold;
+  }
+  .step-bar-step.done {
+    @apply text-ok;
+  }
+}

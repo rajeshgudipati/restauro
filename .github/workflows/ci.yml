@@ -7,7 +7,7 @@ on:
     branches: [main, develop]
 
 jobs:
-  lint-and-test:
+  backend:
     runs-on: ubuntu-latest
 
     services:
@@ -60,3 +60,29 @@ jobs:
           DATABASE_URL: postgresql://odoo:odoo@localhost:5432/restauro_dev
           REDIS_URL: redis://localhost:6379/0
         run: uv run pytest tests/ --cov=src/restauro_api --cov-fail-under=65 -v
+
+  web:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Install dependencies
+        working-directory: web
+        run: pnpm install
+
+      - name: Type check
+        working-directory: web
+        run: npx tsc --noEmit
+
+      - name: Test (Vitest)
+        working-directory: web
+        run: pnpm run test:coverage

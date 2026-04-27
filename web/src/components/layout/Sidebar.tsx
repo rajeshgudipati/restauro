@@ -1,0 +1,123 @@
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import { cn } from "../../lib/utils";
+
+interface NavItem {
+  icon: string;
+  label: string;
+  to: string;
+}
+
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+const OWNER_NAV: NavSection[] = [
+  {
+    title: "Overview",
+    items: [
+      { icon: "📊", label: "Dashboard", to: "/dashboard" },
+    ],
+  },
+  {
+    title: "Menu",
+    items: [
+      { icon: "🍽️", label: "Menu Versions", to: "/menu/versions" },
+      { icon: "📥", label: "Menu Intake", to: "/menu/intake" },
+    ],
+  },
+];
+
+const CHEF_NAV: NavSection[] = [
+  {
+    title: "Menu",
+    items: [
+      { icon: "🍽️", label: "Menu Versions", to: "/menu/versions" },
+      { icon: "📥", label: "Menu Intake", to: "/menu/intake" },
+    ],
+  },
+];
+
+function navForRole(role: string): NavSection[] {
+  if (role === "chef") return CHEF_NAV;
+  return OWNER_NAV;
+}
+
+export default function Sidebar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const sections = navForRole(user?.role ?? "owner");
+  const initials = (user?.name ?? "??")
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
+
+  return (
+    <nav className="w-[220px] shrink-0 bg-sb flex flex-col overflow-y-auto">
+      <div className="flex items-center gap-2 px-4 pt-5 pb-3">
+        <span className="text-xl">🍽️</span>
+        <span className="text-white font-black text-lg tracking-tight">
+          Restauro
+        </span>
+      </div>
+
+      <div className="px-4 pb-4 text-xs text-slate-400">
+        <div className="font-semibold text-slate-200 truncate">
+          {user?.name}
+        </div>
+        <div className="capitalize">{user?.role}</div>
+      </div>
+
+      <div className="flex-1 px-2 pb-4">
+        {sections.map((section) => (
+          <div key={section.title} className="mb-2">
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+              {section.title}
+            </div>
+            <ul className="space-y-0.5">
+              {section.items.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) =>
+                      cn("sidebar-link", isActive && "active")
+                    }
+                  >
+                    <span>{item.icon}</span>
+                    <span>{item.label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div className="px-3 pb-5 border-t border-white/10 pt-4">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 w-full px-2 py-2 rounded-lg hover:bg-white/10 transition-colors"
+        >
+          <div className="w-7 h-7 rounded-full bg-primary-800 flex items-center justify-center text-white text-xs font-bold">
+            {initials}
+          </div>
+          <div className="text-left min-w-0">
+            <div className="text-slate-200 text-xs font-semibold truncate">
+              {user?.name}
+            </div>
+            <div className="text-slate-500 text-[10px]">Sign out</div>
+          </div>
+        </button>
+      </div>
+    </nav>
+  );
+}
