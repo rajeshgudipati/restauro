@@ -505,4 +505,129 @@ def bootstrap_tables():
             )
         """)
 
+        # ── Build 6 tables ────────────────────────────────────────────────────
+        cur.execute("""
+            ALTER TABLE restauro_restaurant
+            ADD COLUMN IF NOT EXISTS tax_rate NUMERIC(6,4) DEFAULT 0.0
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_floor_plan (
+                id              SERIAL PRIMARY KEY,
+                restaurant_id   INTEGER NOT NULL,
+                name            VARCHAR NOT NULL DEFAULT 'Main Floor',
+                layout_json     TEXT,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_table (
+                id                  SERIAL PRIMARY KEY,
+                floor_plan_id       INTEGER NOT NULL,
+                restaurant_id       INTEGER NOT NULL,
+                label               VARCHAR NOT NULL,
+                seats               INTEGER DEFAULT 4,
+                section             VARCHAR DEFAULT 'Main',
+                status              VARCHAR DEFAULT 'open',
+                current_order_id    INTEGER,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE,
+                UNIQUE (floor_plan_id, label)
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_shift (
+                id              SERIAL PRIMARY KEY,
+                restaurant_id   INTEGER NOT NULL,
+                server_id       INTEGER,
+                opened_at       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                closed_at       TIMESTAMP WITH TIME ZONE,
+                opening_cash    NUMERIC(12,2) DEFAULT 0,
+                closing_cash    NUMERIC(12,2),
+                expected_cash   NUMERIC(12,2) DEFAULT 0,
+                variance        NUMERIC(12,2) DEFAULT 0,
+                status          VARCHAR DEFAULT 'open',
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_order (
+                id              SERIAL PRIMARY KEY,
+                restaurant_id   INTEGER NOT NULL,
+                order_number    VARCHAR NOT NULL,
+                table_id        INTEGER,
+                server_id       INTEGER,
+                shift_id        INTEGER,
+                guest_count     INTEGER DEFAULT 1,
+                status          VARCHAR DEFAULT 'placed',
+                subtotal        NUMERIC(12,2) DEFAULT 0,
+                tax             NUMERIC(12,2) DEFAULT 0,
+                total           NUMERIC(12,2) DEFAULT 0,
+                payment_status  VARCHAR DEFAULT 'pending',
+                amount_tendered NUMERIC(12,2),
+                change_due      NUMERIC(12,2),
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_order_item (
+                id              SERIAL PRIMARY KEY,
+                order_id        INTEGER NOT NULL,
+                menu_item_id    INTEGER,
+                item_name       VARCHAR NOT NULL,
+                quantity        INTEGER DEFAULT 1,
+                unit_price      NUMERIC(12,2) DEFAULT 0,
+                modifiers_json  TEXT,
+                status          VARCHAR DEFAULT 'pending',
+                sent_at         TIMESTAMP WITH TIME ZONE,
+                void_reason     VARCHAR,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_modifier_group (
+                id              SERIAL PRIMARY KEY,
+                menu_item_id    INTEGER,
+                name            VARCHAR NOT NULL,
+                min_select      INTEGER DEFAULT 0,
+                max_select      INTEGER DEFAULT 1,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_modifier_option (
+                id              SERIAL PRIMARY KEY,
+                group_id        INTEGER NOT NULL,
+                name            VARCHAR NOT NULL,
+                price_delta     NUMERIC(12,2) DEFAULT 0,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
     conn.close()

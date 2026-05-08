@@ -25,3 +25,7 @@ from . import restauro_delivery_commitment
 from . import restauro_receiving_session
 from . import restauro_waste_log
 from . import restauro_reorder_forecast
+# Build 6 — POS (floor plan, orders, shifts)
+from . import restauro_floor_plan
+from . import restauro_order
+from . import restauro_shift

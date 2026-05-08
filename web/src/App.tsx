@@ -13,6 +13,10 @@ import PurchaseOrdersPage from "./pages/procurement/PurchaseOrdersPage";
 import InventoryPage from "./pages/inventory/InventoryPage";
 import ReceivingPage from "./pages/inventory/ReceivingPage";
 import WastePage from "./pages/inventory/WastePage";
+import FloorPlanPage from "./pages/pos/FloorPlanPage";
+import OrderEntryPage from "./pages/pos/OrderEntryPage";
+import KitchenDisplayPage from "./pages/pos/KitchenDisplayPage";
+import ShiftPage from "./pages/pos/ShiftPage";
 
 export default function App() {
   return (
@@ -39,6 +43,10 @@ export default function App() {
             <Route path="/inventory/live" element={<InventoryPage />} />
             <Route path="/inventory/receiving" element={<ReceivingPage />} />
             <Route path="/inventory/waste" element={<WastePage />} />
+            <Route path="/pos/floor-plan" element={<FloorPlanPage />} />
+            <Route path="/pos/orders/:orderId" element={<OrderEntryPage />} />
+            <Route path="/pos/kitchen" element={<KitchenDisplayPage />} />
+            <Route path="/pos/shift" element={<ShiftPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
