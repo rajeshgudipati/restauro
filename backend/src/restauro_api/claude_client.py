@@ -1,4 +1,5 @@
 """Anthropic Claude client with prompt caching and ai_suggestion logging."""
+
 import time
 from typing import Any
 
@@ -61,9 +62,7 @@ class ClaudeClient:
 
         usage = response.usage
         cache_hit = getattr(usage, "cache_read_input_tokens", 0) > 0
-        text = next(
-            (b.text for b in response.content if hasattr(b, "text")), ""
-        )
+        text = next((b.text for b in response.content if hasattr(b, "text")), "")
 
         self._log_suggestion(
             agent_name="claude_client",
@@ -102,8 +101,14 @@ class ClaudeClient:
                              cache_hit, latency_ms, create_date)
                         VALUES (%s, %s, %s, %s, %s, %s, NOW())
                         """,
-                        (agent_name, model, prompt_tokens,
-                         completion_tokens, cache_hit, latency_ms),
+                        (
+                            agent_name,
+                            model,
+                            prompt_tokens,
+                            completion_tokens,
+                            cache_hit,
+                            latency_ms,
+                        ),
                     )
             conn.close()
         except Exception:

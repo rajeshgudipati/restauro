@@ -27,6 +27,14 @@ const OWNER_NAV: NavSection[] = [
       { icon: "📥", label: "Menu Intake", to: "/menu/intake" },
     ],
   },
+  {
+    title: "Procurement",
+    items: [
+      { icon: "📅", label: "Menu Calendar", to: "/procurement/calendar" },
+      { icon: "💰", label: "Price Comparison", to: "/procurement/prices" },
+      { icon: "📦", label: "Purchase Orders", to: "/procurement/pos" },
+    ],
+  },
 ];
 
 const CHEF_NAV: NavSection[] = [

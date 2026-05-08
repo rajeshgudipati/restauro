@@ -9,6 +9,7 @@ GET  /api/menus                        — list menu versions for restaurant
 POST /api/menus/{id}/activate          — activate a draft version
 GET  /api/menus/{id}/qr-code          — QR code PNG
 """
+
 import json
 import os
 from pathlib import Path
@@ -24,8 +25,12 @@ router = APIRouter(prefix="/api", tags=["menu"])
 
 # Known JS-rendered / anti-bot platforms that reliably block scraping
 _UNSUPPORTED_HOSTS = {
-    "toasttab.com", "squareup.com", "clover.com",
-    "opentable.com", "yelp.com", "doordash.com",
+    "toasttab.com",
+    "squareup.com",
+    "clover.com",
+    "opentable.com",
+    "yelp.com",
+    "doordash.com",
 }
 
 
@@ -63,11 +68,13 @@ def _scrape_url(url: str) -> str | None:
 
 # ── DB helper ─────────────────────────────────────────────────────────────────
 
+
 def _conn(settings: Settings):
     return psycopg2.connect(settings.database_url)
 
 
 # ── POST /api/menu/intake ──────────────────────────────────────────────────────
+
 
 @router.post("/menu/intake", status_code=status.HTTP_202_ACCEPTED)
 def submit_menu_intake(
@@ -168,6 +175,7 @@ def submit_menu_intake(
                 uid = user["user_id"]
 
             from datetime import UTC, datetime  # noqa: PLC0415
+
             now = datetime.now(UTC)
 
             cur.execute(
@@ -178,8 +186,16 @@ def submit_menu_intake(
                 VALUES (%s, %s, %s, %s, 'pending', %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (restaurant_id, input_type, raw_content, raw_content_url,
-                 uid, now, uid, now),
+                (
+                    restaurant_id,
+                    input_type,
+                    raw_content,
+                    raw_content_url,
+                    uid,
+                    now,
+                    uid,
+                    now,
+                ),
             )
             intake_id = cur.fetchone()[0]
             conn.commit()
@@ -188,6 +204,7 @@ def submit_menu_intake(
 
     # Dispatch Celery task
     from restauro_api.tasks.menu_intake import parse_menu_intake  # noqa: PLC0415
+
     task = parse_menu_intake.delay(intake_id)
 
     # Store celery_task_id
@@ -206,6 +223,7 @@ def submit_menu_intake(
 
 
 # ── GET /api/menu/intake/{id}/status ──────────────────────────────────────────
+
 
 @router.get("/menu/intake/{intake_id}/status")
 def get_intake_status(
@@ -231,8 +249,13 @@ def get_intake_status(
     if not row:
         raise HTTPException(status_code=404, detail="Intake not found")
 
-    (intake_status, failure_reason,
-     celery_task_id, validation_score, menu_version_id) = row
+    (
+        intake_status,
+        failure_reason,
+        celery_task_id,
+        validation_score,
+        menu_version_id,
+    ) = row
     return {
         "intake_id": intake_id,
         "status": intake_status,
@@ -244,6 +267,7 @@ def get_intake_status(
 
 
 # ── GET /api/menu/intake/{id}/validation ──────────────────────────────────────
+
 
 @router.get("/menu/intake/{intake_id}/validation")
 def get_intake_validation(
@@ -284,6 +308,7 @@ def get_intake_validation(
 
 # ── POST /api/menu/intake/{id}/approve ────────────────────────────────────────
 
+
 @router.post("/menu/intake/{intake_id}/approve", status_code=status.HTTP_201_CREATED)
 def approve_intake(
     intake_id: int,
@@ -319,6 +344,7 @@ def approve_intake(
             parsed = json.loads(parsed_json) if parsed_json else {"categories": []}
 
             from datetime import UTC, datetime  # noqa: PLC0415
+
             now = datetime.now(UTC)
 
             uid = user["user_id"]
@@ -346,8 +372,15 @@ def approve_intake(
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
                     RETURNING id
                     """,
-                    (version_id, cat["name"], cat.get("display_order", 0),
-                     uid, now, uid, now),
+                    (
+                        version_id,
+                        cat["name"],
+                        cat.get("display_order", 0),
+                        uid,
+                        now,
+                        uid,
+                        now,
+                    ),
                 )
                 cat_id = cur.fetchone()[0]
 
@@ -367,7 +400,10 @@ def approve_intake(
                             item.get("price"),
                             json.dumps(item.get("allergens", [])),
                             json.dumps(item.get("dietary_flags", [])),
-                            uid, now, uid, now,
+                            uid,
+                            now,
+                            uid,
+                            now,
                         ),
                     )
 
@@ -390,6 +426,7 @@ def approve_intake(
 
 
 # ── GET /api/menus ─────────────────────────────────────────────────────────────
+
 
 @router.get("/menus")
 def list_menu_versions(
@@ -416,7 +453,9 @@ def list_menu_versions(
 
     return [
         {
-            "id": r[0], "name": r[1], "status": r[2],
+            "id": r[0],
+            "name": r[1],
+            "status": r[2],
             "effective_from": r[3].isoformat() if r[3] else None,
             "effective_to": r[4].isoformat() if r[4] else None,
             "activated_at": r[5].isoformat() if r[5] else None,
@@ -427,6 +466,7 @@ def list_menu_versions(
 
 
 # ── POST /api/menus/{id}/activate ─────────────────────────────────────────────
+
 
 @router.post("/menus/{version_id}/activate")
 def activate_menu_version(
@@ -456,6 +496,7 @@ def activate_menu_version(
                 )
 
             from datetime import UTC, datetime  # noqa: PLC0415
+
             now = datetime.now(UTC)
             uid = user["user_id"]
 
@@ -510,6 +551,7 @@ def activate_menu_version(
 
 
 # ── GET /api/menus/{id}/qr-code ───────────────────────────────────────────────
+
 
 @router.get("/menus/{version_id}/qr-code")
 def get_qr_code(

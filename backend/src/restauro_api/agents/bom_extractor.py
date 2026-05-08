@@ -1,4 +1,5 @@
 """BOMExtractorAgent — extracts ingredient BOM for all items in a menu version."""
+
 import json
 import os
 import textwrap
@@ -56,44 +57,52 @@ def _local_bom_extract(items: list[dict]) -> list[dict]:
         ingredients = []
 
         if any(w in name for w in ("salmon", "chicken", "steak", "beef", "pork")):
-            ingredients.append({
-                "name": item["name"].split()[0].title(),
-                "quantity_per_portion": 180,
-                "unit": "g",
-                "wastage_factor": 1.1,
-                "confidence": 0.6,
-                "allergens": [],
-            })
+            ingredients.append(
+                {
+                    "name": item["name"].split()[0].title(),
+                    "quantity_per_portion": 180,
+                    "unit": "g",
+                    "wastage_factor": 1.1,
+                    "confidence": 0.6,
+                    "allergens": [],
+                }
+            )
         if any(w in name for w in ("pasta", "risotto", "rice", "burger", "sandwich")):
-            ingredients.append({
-                "name": "Starch base",
-                "quantity_per_portion": 150,
-                "unit": "g",
-                "wastage_factor": 1.0,
-                "confidence": 0.5,
-                "allergens": (
-                    ["wheat"] if any(w in name for w in ("pasta", "burger")) else []
-                ),
-            })
+            ingredients.append(
+                {
+                    "name": "Starch base",
+                    "quantity_per_portion": 150,
+                    "unit": "g",
+                    "wastage_factor": 1.0,
+                    "confidence": 0.5,
+                    "allergens": (
+                        ["wheat"] if any(w in name for w in ("pasta", "burger")) else []
+                    ),
+                }
+            )
         if any(w in name for w in ("salad", "soup", "caesar", "green")):
-            ingredients.append({
-                "name": "Mixed greens",
-                "quantity_per_portion": 80,
-                "unit": "g",
-                "wastage_factor": 1.15,
-                "confidence": 0.65,
-                "allergens": [],
-            })
+            ingredients.append(
+                {
+                    "name": "Mixed greens",
+                    "quantity_per_portion": 80,
+                    "unit": "g",
+                    "wastage_factor": 1.15,
+                    "confidence": 0.65,
+                    "allergens": [],
+                }
+            )
 
         if not ingredients:
-            ingredients.append({
-                "name": f"{item['name']} (generic)",
-                "quantity_per_portion": 200,
-                "unit": "g",
-                "wastage_factor": 1.0,
-                "confidence": 0.3,
-                "allergens": [],
-            })
+            ingredients.append(
+                {
+                    "name": f"{item['name']} (generic)",
+                    "quantity_per_portion": 200,
+                    "unit": "g",
+                    "wastage_factor": 1.0,
+                    "confidence": 0.3,
+                    "allergens": [],
+                }
+            )
 
         result.append({"menu_item_id": item["id"], "ingredients": ingredients})
     return result
@@ -112,20 +121,27 @@ def _claude_bom_extract(items: list[dict]) -> list[dict]:
     model = os.getenv("ANTHROPIC_MODEL_DEFAULT", "claude-sonnet-4-6")
     client = anthropic.Anthropic(api_key=api_key)
 
-    user_content = json.dumps({
-        "menu_items": [
-            {"id": i["id"], "name": i["name"], "description": i.get("description")}
-            for i in items
-        ]
-    })
+    user_content = json.dumps(
+        {
+            "menu_items": [
+                {"id": i["id"], "name": i["name"], "description": i.get("description")}
+                for i in items
+            ]
+        }
+    )
 
     try:
         started = datetime.now(UTC)
         response = client.messages.create(
             model=model,
             max_tokens=4096,
-            system=[{"type": "text", "text": _BOM_SYSTEM,
-                      "cache_control": {"type": "ephemeral"}}],
+            system=[
+                {
+                    "type": "text",
+                    "text": _BOM_SYSTEM,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
             messages=[{"role": "user", "content": user_content[:32000]}],
         )
         latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
@@ -168,8 +184,18 @@ def _log_extraction(
                      create_uid, create_date, write_uid, write_date)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                ("BOMExtractorAgent", model, prompt_tokens, completion_tokens,
-                 cache_hit, latency_ms, uid, now, uid, now),
+                (
+                    "BOMExtractorAgent",
+                    model,
+                    prompt_tokens,
+                    completion_tokens,
+                    cache_hit,
+                    latency_ms,
+                    uid,
+                    now,
+                    uid,
+                    now,
+                ),
             )
             conn.commit()
         conn.close()
@@ -213,8 +239,7 @@ def extract_bom(self, menu_version_id: int, run_id: int) -> dict:
                 (menu_version_id,),
             )
             items = [
-                {"id": r[0], "name": r[1], "description": r[2]}
-                for r in cur.fetchall()
+                {"id": r[0], "name": r[1], "description": r[2]} for r in cur.fetchall()
             ]
     finally:
         conn.close()
@@ -255,16 +280,19 @@ def extract_bom(self, menu_version_id: int, run_id: int) -> dict:
                                     %s, %s, %s, %s)
                             """,
                             (
-                                menu_version_id, item_id,
+                                menu_version_id,
+                                item_id,
                                 line["name"],
                                 line["quantity_per_portion"],
                                 unit,
                                 line.get("wastage_factor", 1.0),
-                                line["quantity_per_portion"] * line.get(
-                                    "wastage_factor", 1.0
-                                ),
+                                line["quantity_per_portion"]
+                                * line.get("wastage_factor", 1.0),
                                 line["confidence"],
-                                uid, now, uid, now,
+                                uid,
+                                now,
+                                uid,
+                                now,
                             ),
                         )
                         inserted += 1

@@ -11,13 +11,13 @@ app = Celery(
     # Agent tasks registered here as each build implements them.
     # Build 1: stubs only (slots reserved, logic added in later builds).
     include=[
-        "restauro_api.tasks.smoke_test",         # Build 1 — integration smoke test
-        "restauro_api.tasks.menu_intake",        # Build 2 — menu parsing pipeline
-        "restauro_api.agents.menu_validator",    # Build 2
-        "restauro_api.agents.bom_extractor",     # Build 3
+        "restauro_api.tasks.smoke_test",  # Build 1 — integration smoke test
+        "restauro_api.tasks.menu_intake",  # Build 2 — menu parsing pipeline
+        "restauro_api.agents.menu_validator",  # Build 2
+        "restauro_api.agents.bom_extractor",  # Build 3
         "restauro_api.agents.quantity_planner",  # Build 4
-        "restauro_api.agents.reorder_monitor",   # Build 5
-        "restauro_api.agents.invoice_ocr",       # Build 10
+        "restauro_api.agents.reorder_monitor",  # Build 5
+        "restauro_api.agents.invoice_ocr",  # Build 10
     ],
 )
 

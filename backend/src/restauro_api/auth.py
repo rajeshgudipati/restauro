@@ -1,4 +1,5 @@
 """JWT creation, validation, and login logic."""
+
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, status
@@ -88,6 +89,7 @@ def get_current_user(
 
 def require_role(*roles: str):
     """FastAPI dependency factory — raises 403 if user's role isn't in roles."""
+
     def _check(user: dict = Depends(get_current_user)) -> dict:
         if user.get("role") not in roles:
             raise HTTPException(
@@ -95,4 +97,5 @@ def require_role(*roles: str):
                 detail=f"Requires one of roles: {roles}",
             )
         return user
+
     return _check

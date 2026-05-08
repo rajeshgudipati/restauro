@@ -14,3 +14,10 @@ from . import restauro_audit_log
 # Build 3 — ingredient BOM
 from . import restauro_menu_bom_line
 from . import restauro_bom_extraction_run
+# Build 4 — smart procurement
+from . import restauro_menu_calendar
+from . import restauro_menu_special_day
+from . import restauro_quantity_plan
+from . import restauro_vendor_price_quote
+from . import restauro_procurement_po
+from . import restauro_delivery_commitment

@@ -1,4 +1,5 @@
 """MenuValidatorAgent — validates a parsed menu using Claude. (Build 2)"""
+
 import json
 import os
 import re
@@ -62,50 +63,60 @@ def _local_validate(parsed_json: str) -> tuple[int, list[dict]]:
             key = name.lower()
 
             if key in seen:
-                flags.append({
-                    "level": "error",
-                    "field": f"{cat_name}.{name}",
-                    "message": f"Duplicate item name: {name}",
-                })
+                flags.append(
+                    {
+                        "level": "error",
+                        "field": f"{cat_name}.{name}",
+                        "message": f"Duplicate item name: {name}",
+                    }
+                )
                 score -= 15
             else:
                 seen[key] = True
 
             if item.get("price") is None:
-                flags.append({
-                    "level": "error",
-                    "field": f"{cat_name}.{name}.price",
-                    "message": "Missing price",
-                })
+                flags.append(
+                    {
+                        "level": "error",
+                        "field": f"{cat_name}.{name}.price",
+                        "message": "Missing price",
+                    }
+                )
                 score -= 15
 
             desc = item.get("description")
             if desc and len(desc.split()) < 5:
-                flags.append({
-                    "level": "warning",
-                    "field": f"{cat_name}.{name}.description",
-                    "message": "Description has fewer than 5 words",
-                })
+                flags.append(
+                    {
+                        "level": "warning",
+                        "field": f"{cat_name}.{name}.description",
+                        "message": "Description has fewer than 5 words",
+                    }
+                )
                 score -= 5
 
             price = item.get("price")
             if cat_avg and price is not None and price > 3 * cat_avg:
-                flags.append({
-                    "level": "warning",
-                    "field": f"{cat_name}.{name}.price",
-                    "message": f"Price ${price:.2f} exceeds 3× category average",
-                })
+                flags.append(
+                    {
+                        "level": "warning",
+                        "field": f"{cat_name}.{name}.price",
+                        "message": f"Price ${price:.2f} exceeds 3× category average",
+                    }
+                )
                 score -= 5
 
             if item.get("allergens"):
                 has_any_allergen = True
 
     if not has_any_allergen:
-        flags.append({
-            "level": "info",
-            "field": "root",
-            "message": "No allergen information declared for any item",
-        })
+        flags.append(
+            {
+                "level": "info",
+                "field": "root",
+                "message": "No allergen information declared for any item",
+            }
+        )
         score -= 2
 
     return max(0, score), flags
@@ -177,8 +188,18 @@ def _log_ai_call(
                      create_uid, create_date, write_uid, write_date)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (agent_name, model, prompt_tokens, completion_tokens,
-                 cache_hit, latency_ms, uid, now, uid, now),
+                (
+                    agent_name,
+                    model,
+                    prompt_tokens,
+                    completion_tokens,
+                    cache_hit,
+                    latency_ms,
+                    uid,
+                    now,
+                    uid,
+                    now,
+                ),
             )
             conn.commit()
         conn.close()

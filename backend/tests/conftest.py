@@ -4,7 +4,9 @@ import psycopg2
 import pytest
 
 # Point at the local Docker stack by default; CI overrides via env vars.
-os.environ.setdefault("DATABASE_URL", "postgresql://odoo:odoo@localhost:35432/restauro_dev")
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql://odoo:odoo@localhost:35432/restauro_dev"
+)
 os.environ.setdefault("REDIS_URL", "redis://localhost:36379/0")
 
 
@@ -243,6 +245,161 @@ def bootstrap_tables():
         cur.execute("""
             ALTER TABLE restauro_restaurant
             ADD COLUMN IF NOT EXISTS timezone VARCHAR DEFAULT 'UTC'
+        """)
+
+        # ── Build 4 tables ────────────────────────────────────────────────────
+        # res_partner stub — vendors and suppliers
+        cur.execute("SELECT to_regclass('public.res_partner')")
+        if cur.fetchone()[0] is None:
+            cur.execute("""
+                CREATE TABLE res_partner (
+                    id            SERIAL PRIMARY KEY,
+                    name          VARCHAR NOT NULL DEFAULT 'Vendor',
+                    email         VARCHAR,
+                    supplier_rank INTEGER DEFAULT 0,
+                    customer_rank INTEGER DEFAULT 0,
+                    create_uid    INTEGER,
+                    create_date   TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    write_uid     INTEGER,
+                    write_date    TIMESTAMP WITH TIME ZONE
+                );
+            """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_calendar (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER,
+                menu_version_id   INTEGER,
+                starts_on         DATE NOT NULL,
+                ends_on           DATE NOT NULL,
+                calendar_type     VARCHAR NOT NULL DEFAULT 'regular',
+                applies_to_days   VARCHAR,
+                priority          INTEGER DEFAULT 10,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_menu_special_day (
+                id                SERIAL PRIMARY KEY,
+                calendar_id       INTEGER,
+                event_name        VARCHAR NOT NULL,
+                date              DATE NOT NULL,
+                menu_version_id   INTEGER,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_quantity_plan (
+                id                  SERIAL PRIMARY KEY,
+                restaurant_id       INTEGER,
+                plan_period_start   DATE,
+                plan_period_end     DATE,
+                status              VARCHAR NOT NULL DEFAULT 'draft',
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_quantity_plan_line (
+                id                SERIAL PRIMARY KEY,
+                plan_id           INTEGER,
+                product_id        INTEGER,
+                ingredient_name   VARCHAR NOT NULL,
+                week_start        DATE,
+                quantity_needed   NUMERIC(12,4) NOT NULL,
+                unit              VARCHAR NOT NULL,
+                current_stock     NUMERIC(12,4) DEFAULT 0,
+                net_to_order      NUMERIC(12,4) DEFAULT 0,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_vendor_price_quote (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER,
+                supplier_id       INTEGER,
+                product_id        INTEGER,
+                ingredient_name   VARCHAR NOT NULL,
+                sku               VARCHAR,
+                quoted_price      NUMERIC(12,4) NOT NULL,
+                unit              VARCHAR NOT NULL,
+                min_order_qty     NUMERIC(12,2) DEFAULT 1,
+                lead_time_days    INTEGER DEFAULT 1,
+                source            VARCHAR DEFAULT 'upload',
+                quoted_at         TIMESTAMP WITH TIME ZONE,
+                is_locked         BOOLEAN DEFAULT FALSE,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_procurement_po (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER,
+                vendor_id         INTEGER,
+                po_number         VARCHAR NOT NULL,
+                status            VARCHAR NOT NULL DEFAULT 'draft',
+                needed_by_date    DATE,
+                total_amount      NUMERIC(12,2) DEFAULT 0,
+                approved_by       INTEGER,
+                approved_at       TIMESTAMP WITH TIME ZONE,
+                email_sent_at     TIMESTAMP WITH TIME ZONE,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_procurement_po_line (
+                id                SERIAL PRIMARY KEY,
+                po_id             INTEGER,
+                ingredient_name   VARCHAR NOT NULL,
+                product_id        INTEGER,
+                quantity          NUMERIC(12,4) NOT NULL,
+                unit              VARCHAR NOT NULL,
+                unit_price        NUMERIC(12,4) DEFAULT 0,
+                total_price       NUMERIC(12,2) DEFAULT 0,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_delivery_commitment (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER,
+                po_id             INTEGER,
+                vendor_id         INTEGER,
+                requested_date    DATE,
+                confirmed_date    DATE,
+                status            VARCHAR NOT NULL DEFAULT 'pending',
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
         """)
 
     conn.close()

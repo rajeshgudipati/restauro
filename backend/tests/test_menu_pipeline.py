@@ -4,6 +4,7 @@ Build 2 — menu parsing + validation pipeline tests.
 Tasks run synchronously via .apply() — no broker required.
 The regex parser and local validator run when ANTHROPIC_API_KEY is unset (CI path).
 """
+
 import json
 import os
 
@@ -58,8 +59,10 @@ def _cat(name, items):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+
 def _insert_restaurant(conn) -> int:
     import uuid  # noqa: PLC0415
+
     slug = f"pipeline-{uuid.uuid4().hex[:8]}"
     with conn.cursor() as cur:
         cur.execute(
@@ -96,6 +99,7 @@ def _insert_intake(conn, restaurant_id: int, content: str) -> int:
 
 # ── Unit tests: regex parser ──────────────────────────────────────────────────
 
+
 def test_regex_fallback_parses_categories():
     result = _regex_fallback_parse(SAMPLE_MENU)
     assert "categories" in result
@@ -117,21 +121,41 @@ def test_regex_fallback_empty_input():
 
 # ── Unit tests: local validator ───────────────────────────────────────────────
 
+
 def test_local_validate_clean_menu():
-    menu = _menu([_cat("Mains", [
-        _item("Pasta", "Fresh pasta with tomato sauce", 18.0, ["gluten"]),
-        _item("Salad", "Mixed greens with vinaigrette", 14.0, ["dairy"],
-              ["vegetarian"]),
-    ])])
+    menu = _menu(
+        [
+            _cat(
+                "Mains",
+                [
+                    _item("Pasta", "Fresh pasta with tomato sauce", 18.0, ["gluten"]),
+                    _item(
+                        "Salad",
+                        "Mixed greens with vinaigrette",
+                        14.0,
+                        ["dairy"],
+                        ["vegetarian"],
+                    ),
+                ],
+            )
+        ]
+    )
     score, flags = _local_validate(menu)
     assert score >= 90
     assert not any(f["level"] == "error" for f in flags)
 
 
 def test_local_validate_missing_price():
-    menu = _menu([_cat("Mains", [
-        _item("Mystery Dish", "Something delicious here", None),
-    ])])
+    menu = _menu(
+        [
+            _cat(
+                "Mains",
+                [
+                    _item("Mystery Dish", "Something delicious here", None),
+                ],
+            )
+        ]
+    )
     score, flags = _local_validate(menu)
     errors = [f for f in flags if f["level"] == "error"]
     assert any("Missing price" in f["message"] for f in errors)
@@ -139,28 +163,49 @@ def test_local_validate_missing_price():
 
 
 def test_local_validate_duplicate_name():
-    menu = _menu([_cat("Drinks", [
-        _item("Lemonade", "Fresh squeezed lemonade", 5.0),
-        _item("Lemonade", "Sparkling lemonade variety", 5.0),
-    ])])
+    menu = _menu(
+        [
+            _cat(
+                "Drinks",
+                [
+                    _item("Lemonade", "Fresh squeezed lemonade", 5.0),
+                    _item("Lemonade", "Sparkling lemonade variety", 5.0),
+                ],
+            )
+        ]
+    )
     score, flags = _local_validate(menu)
     errors = [f for f in flags if f["level"] == "error"]
     assert any("Duplicate" in f["message"] for f in errors)
 
 
 def test_local_validate_short_description():
-    menu = _menu([_cat("Starters", [
-        _item("Soup", "Hot soup", 8.0),
-    ])])
+    menu = _menu(
+        [
+            _cat(
+                "Starters",
+                [
+                    _item("Soup", "Hot soup", 8.0),
+                ],
+            )
+        ]
+    )
     score, flags = _local_validate(menu)
     warnings = [f for f in flags if f["level"] == "warning"]
     assert any("fewer than 5 words" in f["message"] for f in warnings)
 
 
 def test_local_validate_no_allergens_flag():
-    menu = _menu([_cat("Mains", [
-        _item("Burger", "Classic beef patty with lettuce", 16.0),
-    ])])
+    menu = _menu(
+        [
+            _cat(
+                "Mains",
+                [
+                    _item("Burger", "Classic beef patty with lettuce", 16.0),
+                ],
+            )
+        ]
+    )
     score, flags = _local_validate(menu)
     info_flags = [f for f in flags if f["level"] == "info"]
     assert any("allergen" in f["message"].lower() for f in info_flags)
@@ -169,13 +214,31 @@ def test_local_validate_no_allergens_flag():
 def test_local_validate_price_outlier():
     # With 3 bases at $10 and 1 outlier at $100:
     # avg=(30+100)/4=32.5, 3×avg=97.5, 100>97.5 ✓
-    menu = _menu([_cat("Wines", [
-        _item("House Red", "Smooth and fruity table wine", 10.0, ["sulfites"]),
-        _item("House White", "Crisp and refreshing white wine", 10.0, ["sulfites"]),
-        _item("Rose", "Light and dry summer rose wine", 10.0, ["sulfites"]),
-        _item("Grand Cru", "Exceptional vintage bordeaux selection",
-              100.0, ["sulfites"]),
-    ])])
+    menu = _menu(
+        [
+            _cat(
+                "Wines",
+                [
+                    _item(
+                        "House Red", "Smooth and fruity table wine", 10.0, ["sulfites"]
+                    ),
+                    _item(
+                        "House White",
+                        "Crisp and refreshing white wine",
+                        10.0,
+                        ["sulfites"],
+                    ),
+                    _item("Rose", "Light and dry summer rose wine", 10.0, ["sulfites"]),
+                    _item(
+                        "Grand Cru",
+                        "Exceptional vintage bordeaux selection",
+                        100.0,
+                        ["sulfites"],
+                    ),
+                ],
+            )
+        ]
+    )
     score, flags = _local_validate(menu)
     warnings = [f for f in flags if f["level"] == "warning"]
     has_outlier = any(
@@ -194,6 +257,7 @@ def test_local_validate_invalid_json():
 
 
 # ── Integration tests: Celery tasks ──────────────────────────────────────────
+
 
 def test_parse_menu_intake_text(bootstrap_tables):
     conn = psycopg2.connect(DB_URL)
@@ -227,12 +291,28 @@ def test_parse_menu_intake_text(bootstrap_tables):
 
 
 def test_validate_menu_intake_task(bootstrap_tables):
-    parsed_menu = _menu([_cat("Lunch", [
-        _item("Club Sandwich", "Triple-decker with turkey and bacon",
-              14.0, ["gluten", "dairy"]),
-        _item("Greek Salad", "Cucumber tomato olive feta",
-              12.0, ["dairy"], ["vegetarian"]),
-    ])])
+    parsed_menu = _menu(
+        [
+            _cat(
+                "Lunch",
+                [
+                    _item(
+                        "Club Sandwich",
+                        "Triple-decker with turkey and bacon",
+                        14.0,
+                        ["gluten", "dairy"],
+                    ),
+                    _item(
+                        "Greek Salad",
+                        "Cucumber tomato olive feta",
+                        12.0,
+                        ["dairy"],
+                        ["vegetarian"],
+                    ),
+                ],
+            )
+        ]
+    )
     conn = psycopg2.connect(DB_URL)
     try:
         rid = _insert_restaurant(conn)
@@ -292,9 +372,7 @@ def test_parse_intake_empty_text_fails(bootstrap_tables):
     conn = psycopg2.connect(DB_URL)
     try:
         with conn.cursor() as cur:
-            cur.execute(
-                "SELECT status FROM restauro_menu_intake WHERE id = %s", (iid,)
-            )
+            cur.execute("SELECT status FROM restauro_menu_intake WHERE id = %s", (iid,))
             row = cur.fetchone()
     finally:
         conn.close()

@@ -9,6 +9,7 @@ DELETE /api/bom/lines/{id}                  — chef rejects / removes a line
 POST /api/bom/{version_id}/confirm-all-high-confidence
 GET  /api/menu-items/{id}/cost              — food cost breakdown
 """
+
 from datetime import UTC, datetime
 
 import psycopg2
@@ -28,6 +29,7 @@ def _conn(settings: Settings):
 
 
 # ── POST /api/bom/{version_id}/extract ────────────────────────────────────────
+
 
 @router.post("/bom/{version_id}/extract", status_code=status.HTTP_202_ACCEPTED)
 def trigger_bom_extraction(
@@ -69,6 +71,7 @@ def trigger_bom_extraction(
         conn.close()
 
     from restauro_api.agents.bom_extractor import extract_bom  # noqa: PLC0415
+
     task = extract_bom.delay(version_id, run_id)
 
     return {
@@ -80,6 +83,7 @@ def trigger_bom_extraction(
 
 
 # ── GET /api/bom/{version_id} ─────────────────────────────────────────────────
+
 
 @router.get("/bom/{version_id}")
 def get_bom(
@@ -147,9 +151,9 @@ def get_bom(
     total = len(lines)
     confirmed = sum(1 for ln in lines if ln["chef_confirmed"])
     high_confidence_pending = sum(
-        1 for ln in lines
-        if not ln["chef_confirmed"]
-        and ln["ai_confidence"] >= HIGH_CONFIDENCE_THRESHOLD
+        1
+        for ln in lines
+        if not ln["chef_confirmed"] and ln["ai_confidence"] >= HIGH_CONFIDENCE_THRESHOLD
     )
 
     return {
@@ -163,6 +167,7 @@ def get_bom(
 
 
 # ── POST /api/bom/lines/{id}/confirm ─────────────────────────────────────────
+
 
 @router.post("/bom/lines/{line_id}/confirm")
 def confirm_bom_line(
@@ -205,6 +210,7 @@ def confirm_bom_line(
 
 # ── PUT /api/bom/lines/{id} ───────────────────────────────────────────────────
 
+
 class BomLineUpdate(BaseModel):
     ingredient_name: str | None = None
     quantity_per_portion: float | None = None
@@ -245,7 +251,9 @@ def update_bom_line(
             )
             unit = normalize_unit(body.unit) if body.unit else row[2]
             wastage = (
-                body.wastage_factor if body.wastage_factor is not None else float(row[3])
+                body.wastage_factor
+                if body.wastage_factor is not None
+                else float(row[3])
             )
             net_qty = qty * wastage
 
@@ -277,6 +285,7 @@ def update_bom_line(
 
 # ── DELETE /api/bom/lines/{id} ────────────────────────────────────────────────
 
+
 @router.delete("/bom/lines/{line_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_bom_line(
     line_id: int,
@@ -291,15 +300,14 @@ def delete_bom_line(
             )
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="BOM line not found")
-            cur.execute(
-                "DELETE FROM restauro_menu_bom_line WHERE id = %s", (line_id,)
-            )
+            cur.execute("DELETE FROM restauro_menu_bom_line WHERE id = %s", (line_id,))
             conn.commit()
     finally:
         conn.close()
 
 
 # ── POST /api/bom/{version_id}/confirm-all-high-confidence ───────────────────
+
 
 @router.post("/bom/{version_id}/confirm-all-high-confidence")
 def confirm_all_high_confidence(
@@ -338,6 +346,7 @@ def confirm_all_high_confidence(
 
 
 # ── GET /api/menu-items/{id}/cost ─────────────────────────────────────────────
+
 
 @router.get("/menu-items/{item_id}/cost")
 def get_menu_item_cost(
@@ -383,15 +392,17 @@ def get_menu_item_cost(
         unit_price = float(row[4])
         line_cost = net_qty * unit_price
         total_cost += line_cost
-        bom_lines.append({
-            "line_id": row[0],
-            "ingredient_name": row[1],
-            "net_quantity_per_portion": net_qty,
-            "unit": row[3],
-            "unit_price": unit_price,
-            "line_cost": round(line_cost, 4),
-            "chef_confirmed": row[5],
-        })
+        bom_lines.append(
+            {
+                "line_id": row[0],
+                "ingredient_name": row[1],
+                "net_quantity_per_portion": net_qty,
+                "unit": row[3],
+                "unit_price": unit_price,
+                "line_cost": round(line_cost, 4),
+                "chef_confirmed": row[5],
+            }
+        )
 
     food_cost_pct = (
         round(total_cost / selling_price * 100, 2) if selling_price > 0 else None
@@ -410,6 +421,7 @@ def get_menu_item_cost(
 
 
 # ── GET /api/bom/{version_id}/run-status ─────────────────────────────────────
+
 
 @router.get("/bom/{version_id}/run-status")
 def get_run_status(

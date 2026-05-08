@@ -59,9 +59,7 @@ def normalize_unit(unit: str) -> str:
     return "each"
 
 
-def convert_to_canonical(
-    quantity: float, unit: str
-) -> tuple[float, str]:
+def convert_to_canonical(quantity: float, unit: str) -> tuple[float, str]:
     """
     Convert a quantity + unit to its canonical (unit, value) pair.
     Returns the original quantity with unit='each' for unknown units.

@@ -7,6 +7,9 @@ import MenuVersionsPage from "./pages/menu/MenuVersionsPage";
 import MenuIntakePage from "./pages/menu/MenuIntakePage";
 import MenuValidatePage from "./pages/menu/MenuValidatePage";
 import BomReviewPage from "./pages/menu/BomReviewPage";
+import CalendarPage from "./pages/procurement/CalendarPage";
+import PriceComparisonPage from "./pages/procurement/PriceComparisonPage";
+import PurchaseOrdersPage from "./pages/procurement/PurchaseOrdersPage";
 
 export default function App() {
   return (
@@ -27,6 +30,9 @@ export default function App() {
               path="/menu/versions/:versionId/bom"
               element={<BomReviewPage />}
             />
+            <Route path="/procurement/calendar" element={<CalendarPage />} />
+            <Route path="/procurement/prices" element={<PriceComparisonPage />} />
+            <Route path="/procurement/pos" element={<PurchaseOrdersPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

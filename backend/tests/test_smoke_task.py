@@ -2,6 +2,7 @@
 Build 1 — Celery smoke test.
 Verifies: task runs, writes an agent_run record, returns status=success.
 """
+
 import psycopg2
 
 from restauro_api.tasks.smoke_test import DATABASE_URL, smoke_test

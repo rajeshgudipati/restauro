@@ -1,4 +1,5 @@
 """Thin XML-RPC wrapper for Odoo 17."""
+
 import xmlrpc.client
 from functools import cached_property
 
@@ -44,13 +45,16 @@ class OdooClient:
         limit: int = 100,
     ) -> list[dict]:
         return self._object.execute_kw(
-            self._db, uid, password, model, "search_read",
-            [domain], {"fields": fields, "limit": limit},
+            self._db,
+            uid,
+            password,
+            model,
+            "search_read",
+            [domain],
+            {"fields": fields, "limit": limit},
         )
 
-    def create(
-        self, uid: int, password: str, model: str, values: dict
-    ) -> int:
+    def create(self, uid: int, password: str, model: str, values: dict) -> int:
         return self._object.execute_kw(
             self._db, uid, password, model, "create", [values]
         )
@@ -65,9 +69,10 @@ class OdooClient:
     def get_user_groups(self, uid: int, password: str) -> list[str]:
         """Return list of Restauro group xml_ids the user belongs to."""
         groups = self.search_read(
-            uid, password, "res.groups",
-            [("users", "in", [uid]),
-             ("category_id.name", "=", "Restauro")],
+            uid,
+            password,
+            "res.groups",
+            [("users", "in", [uid]), ("category_id.name", "=", "Restauro")],
             ["full_name"],
             limit=10,
         )

@@ -5,6 +5,7 @@ Uses TestClient with a real JWT (known test secret) and overrides get_settings
 so the endpoints hit the test database. Celery .delay() calls are patched to
 avoid requiring a running broker during tests.
 """
+
 import json
 import os
 from unittest.mock import MagicMock, patch
@@ -77,6 +78,7 @@ def test_restaurant(bootstrap_tables):
 
 # ── /health ───────────────────────────────────────────────────────────────────
 
+
 def test_health_returns_json_keys(client):
     resp = client.get("/health")
     assert resp.headers["content-type"].startswith("application/json")
@@ -93,6 +95,7 @@ def test_health_postgres_ok(client):
 
 
 # ── /api/auth/me ──────────────────────────────────────────────────────────────
+
 
 def test_auth_me_returns_user_info(client):
     resp = client.get("/api/auth/me", headers=_headers("owner"))
@@ -113,6 +116,7 @@ def test_auth_me_rejects_missing_token(client):
 
 
 # ── POST /api/menu/intake ─────────────────────────────────────────────────────
+
 
 def _fake_delay(intake_id):
     m = MagicMock()
@@ -174,6 +178,7 @@ def test_submit_text_intake_empty_content_rejected(client, test_restaurant):
 
 # ── GET /api/menu/intake/{id}/status ─────────────────────────────────────────
 
+
 @pytest.fixture(scope="module")
 def intake_id(test_restaurant, bootstrap_tables):
     conn = psycopg2.connect(_DB_URL)
@@ -208,6 +213,7 @@ def test_get_intake_status_404(client):
 
 
 # ── GET /api/menu/intake/{id}/validation ────────────────────────────────────
+
 
 @pytest.fixture(scope="module")
 def validated_intake_id(test_restaurant, bootstrap_tables):
@@ -246,20 +252,25 @@ def test_get_intake_validation(client, validated_intake_id):
 
 # ── POST /api/menu/intake/{id}/approve ───────────────────────────────────────
 
+
 @pytest.fixture(scope="module")
 def approvable_intake_id(test_restaurant, bootstrap_tables):
     parsed = {
-        "categories": [{
-            "name": "Mains",
-            "display_order": 0,
-            "items": [{
-                "name": "Pasta",
-                "description": "Delicious pasta dish",
-                "price": 18.0,
-                "allergens": [],
-                "dietary_flags": [],
-            }],
-        }]
+        "categories": [
+            {
+                "name": "Mains",
+                "display_order": 0,
+                "items": [
+                    {
+                        "name": "Pasta",
+                        "description": "Delicious pasta dish",
+                        "price": 18.0,
+                        "allergens": [],
+                        "dietary_flags": [],
+                    }
+                ],
+            }
+        ]
     }
     conn = psycopg2.connect(_DB_URL)
     conn.autocommit = True
@@ -301,6 +312,7 @@ def test_approve_intake_pending_returns_conflict(client, intake_id):
 
 # ── GET /api/menus ────────────────────────────────────────────────────────────
 
+
 def test_list_menu_versions(client, test_restaurant):
     resp = client.get(
         f"/api/menus?restaurant_id={test_restaurant}",
@@ -311,6 +323,7 @@ def test_list_menu_versions(client, test_restaurant):
 
 
 # ── POST /api/menus/{id}/activate ────────────────────────────────────────────
+
 
 @pytest.fixture(scope="module")
 def draft_version_id(test_restaurant, bootstrap_tables):
@@ -366,6 +379,7 @@ def test_activate_nonexistent_version(client):
 
 # ── GET /menu/{slug} — public QR menu ────────────────────────────────────────
 
+
 def test_public_menu_unknown_slug(client):
     resp = client.get("/menu/does-not-exist-xyz")
     assert resp.status_code == 404
@@ -380,6 +394,7 @@ def test_public_menu_renders_html(client, test_restaurant, draft_version_id):
 
 
 # ── GET /api/menus/{id}/qr-code ──────────────────────────────────────────────
+
 
 def test_qr_code_returns_png(client, draft_version_id):
     resp = client.get(

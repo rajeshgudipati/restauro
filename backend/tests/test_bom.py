@@ -4,6 +4,7 @@ Build 3 — BOM extraction + chef review tests.
 Unit tests: unit_normalizer, _local_bom_extract, food cost math.
 Integration tests: BOM API endpoints via TestClient.
 """
+
 import os
 from unittest.mock import MagicMock, patch
 
@@ -114,6 +115,7 @@ def menu_version_with_items(bootstrap_tables):
 
 # ── Unit tests: unit normalizer ───────────────────────────────────────────────
 
+
 def test_normalize_canonical_units():
     assert normalize_unit("g") == "g"
     assert normalize_unit("ml") == "ml"
@@ -168,16 +170,17 @@ def test_convert_unknown_unit_passthrough():
 
 # ── Unit tests: local BOM extractor ──────────────────────────────────────────
 
+
 def test_local_bom_extract_salmon():
-    items = [{"id": 1, "name": "Grilled Salmon",
-              "description": "Fresh Atlantic salmon"}]
+    items = [
+        {"id": 1, "name": "Grilled Salmon", "description": "Fresh Atlantic salmon"}
+    ]
     result = _local_bom_extract(items)
     assert len(result) == 1
     assert result[0]["menu_item_id"] == 1
     assert len(result[0]["ingredients"]) >= 1
     assert all(
-        ln["unit"] in ("g", "ml", "each", "portion")
-        for ln in result[0]["ingredients"]
+        ln["unit"] in ("g", "ml", "each", "portion") for ln in result[0]["ingredients"]
     )
 
 
@@ -211,6 +214,7 @@ def test_local_bom_extract_all_have_valid_confidence():
 
 
 # ── Integration tests: BOM API endpoints ─────────────────────────────────────
+
 
 def test_trigger_extraction_returns_202(client, menu_version_with_items):
     vid = menu_version_with_items["version_id"]
@@ -385,6 +389,7 @@ def test_run_status_not_started(client, bootstrap_tables):
 
 
 # ── Integration test: Celery BOM task ────────────────────────────────────────
+
 
 def test_extract_bom_task_end_to_end(bootstrap_tables, menu_version_with_items):
     from restauro_api.agents.bom_extractor import extract_bom  # noqa: PLC0415

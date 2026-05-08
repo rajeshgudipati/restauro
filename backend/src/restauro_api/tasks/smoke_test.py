@@ -2,6 +2,7 @@
 Smoke test task — Build 1 only.
 Verifies the full Celery → PostgreSQL path by creating an agent_run record.
 """
+
 import json
 import os
 from datetime import UTC, datetime
@@ -28,9 +29,7 @@ def smoke_test() -> dict:
             uid = cur.fetchone()[0]
 
             completed_at = datetime.now(UTC)
-            duration_ms = int(
-                (completed_at - started_at).total_seconds() * 1000
-            )
+            duration_ms = int((completed_at - started_at).total_seconds() * 1000)
 
             cur.execute(
                 """
@@ -49,8 +48,10 @@ def smoke_test() -> dict:
                     started_at,
                     completed_at,
                     duration_ms,
-                    uid, completed_at,
-                    uid, completed_at,
+                    uid,
+                    completed_at,
+                    uid,
+                    completed_at,
                 ),
             )
             record_id = cur.fetchone()[0]

@@ -26,6 +26,7 @@ def refresh(body: RefreshRequest, settings: Settings = Depends(get_settings)):
     claims = auth_lib.decode_token(body.refresh_token, settings)
     if claims.get("type") != "refresh":
         from fastapi import HTTPException, status
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not a refresh token",

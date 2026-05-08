@@ -2,6 +2,7 @@
 Public QR menu — no auth required.
 GET /menu/{slug}  → server-rendered mobile menu page.
 """
+
 import json
 from pathlib import Path
 

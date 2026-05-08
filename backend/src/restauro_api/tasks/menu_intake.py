@@ -8,6 +8,7 @@ Workflow:
   4. Write parsed_json back to restauro_menu_intake row.
   5. Kick off MenuValidatorAgent as the next step.
 """
+
 import io
 import json
 import os
@@ -150,13 +151,15 @@ def _regex_fallback_parse(text: str) -> dict:
             price = float(price_match.group(1)) if price_match else None
             name = re.sub(r"\$?[\d]+\.[\d]{2}", "", line).strip(" .-")
             if name:
-                current["items"].append({
-                    "name": name,
-                    "description": None,
-                    "price": price,
-                    "allergens": [],
-                    "dietary_flags": [],
-                })
+                current["items"].append(
+                    {
+                        "name": name,
+                        "description": None,
+                        "price": price,
+                        "allergens": [],
+                        "dietary_flags": [],
+                    }
+                )
 
     return {"categories": categories}
 
@@ -183,9 +186,18 @@ def _log_ai_call(
                      create_uid, create_date, write_uid, write_date)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 """,
-                (agent_name, model, prompt_tokens, completion_tokens,
-                 cache_hit, latency_ms,
-                 uid, now, uid, now),
+                (
+                    agent_name,
+                    model,
+                    prompt_tokens,
+                    completion_tokens,
+                    cache_hit,
+                    latency_ms,
+                    uid,
+                    now,
+                    uid,
+                    now,
+                ),
             )
             conn.commit()
         conn.close()
@@ -276,6 +288,7 @@ def parse_menu_intake(self, intake_id: int) -> dict:
         from restauro_api.agents.menu_validator import (
             validate_menu_intake,  # noqa: PLC0415
         )
+
         validate_menu_intake.delay(intake_id)
 
         return {"intake_id": intake_id, "status": "parsed"}
