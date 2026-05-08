@@ -10,6 +10,9 @@ import BomReviewPage from "./pages/menu/BomReviewPage";
 import CalendarPage from "./pages/procurement/CalendarPage";
 import PriceComparisonPage from "./pages/procurement/PriceComparisonPage";
 import PurchaseOrdersPage from "./pages/procurement/PurchaseOrdersPage";
+import InventoryPage from "./pages/inventory/InventoryPage";
+import ReceivingPage from "./pages/inventory/ReceivingPage";
+import WastePage from "./pages/inventory/WastePage";
 
 export default function App() {
   return (
@@ -33,6 +36,9 @@ export default function App() {
             <Route path="/procurement/calendar" element={<CalendarPage />} />
             <Route path="/procurement/prices" element={<PriceComparisonPage />} />
             <Route path="/procurement/pos" element={<PurchaseOrdersPage />} />
+            <Route path="/inventory/live" element={<InventoryPage />} />
+            <Route path="/inventory/receiving" element={<ReceivingPage />} />
+            <Route path="/inventory/waste" element={<WastePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

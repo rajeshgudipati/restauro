@@ -6,9 +6,11 @@ from restauro_api.routers import (
     bom,
     calendar,
     health,
+    inventory,
     menu,
     procurement,
     public_menu,
+    receiving,
 )
 
 app = FastAPI(
@@ -31,4 +33,6 @@ app.include_router(menu.router)
 app.include_router(bom.router)
 app.include_router(calendar.router)
 app.include_router(procurement.router)
+app.include_router(receiving.router)
+app.include_router(inventory.router)
 app.include_router(public_menu.router)

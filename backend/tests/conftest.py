@@ -402,4 +402,107 @@ def bootstrap_tables():
             )
         """)
 
+        # ── Build 5 tables ────────────────────────────────────────────────────
+        # product_template needs barcode column for scan lookup
+        cur.execute("""
+            ALTER TABLE product_template
+            ADD COLUMN IF NOT EXISTS barcode VARCHAR
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_stock_level (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER NOT NULL,
+                ingredient_name   VARCHAR NOT NULL,
+                current_qty       NUMERIC(12,4) DEFAULT 0,
+                unit              VARCHAR NOT NULL DEFAULT 'kg',
+                par_level         NUMERIC(12,4) DEFAULT 0,
+                reorder_point     NUMERIC(12,4) DEFAULT 0,
+                lead_time_days    INTEGER DEFAULT 3,
+                safety_days       INTEGER DEFAULT 2,
+                shelf_life_days   INTEGER,
+                last_updated      TIMESTAMP WITH TIME ZONE,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE,
+                UNIQUE (restaurant_id, ingredient_name)
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_receiving_session (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER NOT NULL,
+                po_id             INTEGER,
+                received_by       INTEGER,
+                started_at        TIMESTAMP WITH TIME ZONE,
+                completed_at      TIMESTAMP WITH TIME ZONE,
+                status            VARCHAR NOT NULL DEFAULT 'open',
+                scan_method       VARCHAR DEFAULT 'manual',
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_receiving_scan (
+                id                    SERIAL PRIMARY KEY,
+                session_id            INTEGER NOT NULL,
+                product_id            INTEGER,
+                ingredient_name       VARCHAR NOT NULL,
+                scanned_qty           NUMERIC(12,4) NOT NULL,
+                unit                  VARCHAR NOT NULL,
+                lot_number            VARCHAR,
+                expiry_date           DATE,
+                matched_po_line_id    INTEGER,
+                discrepancy_flag      BOOLEAN DEFAULT FALSE,
+                create_uid            INTEGER,
+                create_date           TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid             INTEGER,
+                write_date            TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_waste_log (
+                id                SERIAL PRIMARY KEY,
+                restaurant_id     INTEGER NOT NULL,
+                product_id        INTEGER,
+                ingredient_name   VARCHAR NOT NULL,
+                quantity          NUMERIC(12,4) NOT NULL,
+                unit              VARCHAR NOT NULL,
+                reason            VARCHAR NOT NULL,
+                recorded_by       INTEGER,
+                timestamp         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                estimated_cost    NUMERIC(12,4) DEFAULT 0,
+                create_uid        INTEGER,
+                create_date       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid         INTEGER,
+                write_date        TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_reorder_forecast (
+                id                    SERIAL PRIMARY KEY,
+                restaurant_id         INTEGER NOT NULL,
+                product_id            INTEGER,
+                ingredient_name       VARCHAR NOT NULL,
+                forecast_date         DATE NOT NULL,
+                projected_stock       NUMERIC(12,4) DEFAULT 0,
+                projected_need        NUMERIC(12,4) DEFAULT 0,
+                days_to_stockout      NUMERIC(6,2) DEFAULT 0,
+                suggested_order_qty   NUMERIC(12,4) DEFAULT 0,
+                action_taken          VARCHAR DEFAULT 'pending',
+                create_uid            INTEGER,
+                create_date           TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid             INTEGER,
+                write_date            TIMESTAMP WITH TIME ZONE,
+                UNIQUE (restaurant_id, ingredient_name, forecast_date)
+            )
+        """)
+
     conn.close()

@@ -21,3 +21,7 @@ from . import restauro_quantity_plan
 from . import restauro_vendor_price_quote
 from . import restauro_procurement_po
 from . import restauro_delivery_commitment
+# Build 5 — receiving, inventory, waste, reorder
+from . import restauro_receiving_session
+from . import restauro_waste_log
+from . import restauro_reorder_forecast

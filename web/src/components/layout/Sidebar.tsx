@@ -35,6 +35,14 @@ const OWNER_NAV: NavSection[] = [
       { icon: "📦", label: "Purchase Orders", to: "/procurement/pos" },
     ],
   },
+  {
+    title: "Inventory",
+    items: [
+      { icon: "📊", label: "Stock Levels", to: "/inventory/live" },
+      { icon: "📬", label: "Receiving", to: "/inventory/receiving" },
+      { icon: "🗑️", label: "Waste Log", to: "/inventory/waste" },
+    ],
+  },
 ];
 
 const CHEF_NAV: NavSection[] = [
@@ -43,6 +51,14 @@ const CHEF_NAV: NavSection[] = [
     items: [
       { icon: "🍽️", label: "Menu Versions", to: "/menu/versions" },
       { icon: "📥", label: "Menu Intake", to: "/menu/intake" },
+    ],
+  },
+  {
+    title: "Inventory",
+    items: [
+      { icon: "📊", label: "Stock Levels", to: "/inventory/live" },
+      { icon: "📬", label: "Receiving", to: "/inventory/receiving" },
+      { icon: "🗑️", label: "Waste Log", to: "/inventory/waste" },
     ],
   },
 ];
