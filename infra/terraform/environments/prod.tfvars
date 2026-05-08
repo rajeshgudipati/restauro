@@ -1,0 +1,12 @@
+project_id           = "restauro-prod"         # replace with your GCP project ID
+environment          = "prod"
+region               = "us-central1"
+db_tier              = "db-custom-2-7680"      # 2 vCPU, 7.5 GB RAM
+db_password          = ""                      # set via TF_VAR_db_password env var
+odoo_master_password = ""                      # set via TF_VAR_odoo_master_password
+jwt_secret           = ""                      # set via TF_VAR_jwt_secret
+api_min_instances    = 1                       # avoid cold starts in prod
+api_max_instances    = 20
+celery_min_instances = 2
+odoo_machine_type    = "e2-standard-4"
+alert_email          = "rajesh.gudipati@gmail.com"

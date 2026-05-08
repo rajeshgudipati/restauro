@@ -1,6 +1,6 @@
 {
     'name': 'Restauro Core',
-    'version': '17.0.1.1.0',
+    'version': '17.0.2.0.0',
     'category': 'Restaurant',
     'summary': 'Core foundation for the Restauro restaurant management platform.',
     'author': 'Restauro',

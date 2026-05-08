@@ -29,3 +29,18 @@ from . import restauro_reorder_forecast
 from . import restauro_floor_plan
 from . import restauro_order
 from . import restauro_shift
+# Build 9 — revenue visibility + financial obligations
+from . import restauro_financial_obligation
+from . import restauro_journal_entry_batch
+from . import restauro_cogs_variance_snapshot
+# Build 10 — invoice OCR + time clock + payroll
+from . import restauro_staff
+from . import restauro_timesheet_entry
+from . import restauro_tip_distribution
+from . import restauro_vendor_invoice
+from . import restauro_payroll_run
+# Build 11 — vendor payments + tax
+from . import restauro_payment_schedule
+from . import restauro_bank_account
+from . import restauro_product_tax_code
+from . import restauro_tax_remittance

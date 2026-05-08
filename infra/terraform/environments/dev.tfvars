@@ -1,0 +1,11 @@
+project_id           = "restauro-dev"         # replace with your GCP project ID
+environment          = "dev"
+region               = "us-central1"
+db_tier              = "db-f1-micro"
+db_password          = ""                      # set via TF_VAR_db_password env var
+odoo_master_password = ""                      # set via TF_VAR_odoo_master_password
+jwt_secret           = ""                      # set via TF_VAR_jwt_secret
+api_min_instances    = 0
+api_max_instances    = 3
+celery_min_instances = 1
+odoo_machine_type    = "e2-standard-2"

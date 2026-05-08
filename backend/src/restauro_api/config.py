@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     # Odoo XML-RPC
     odoo_url: str = "http://localhost:8069"
     odoo_db: str = "restauro_dev"
+    odoo_admin_login: str = "admin"
+    odoo_admin_password: str = "admin"
 
     # Redis / Celery
     redis_url: str = "redis://localhost:36379/0"
@@ -25,8 +27,10 @@ class Settings(BaseSettings):
     jwt_access_token_expire_minutes: int = 15
     jwt_refresh_token_expire_days: int = 30
 
-    # File storage (Build 2: local tmp; Build 3+: R2/S3)
+    # File storage — local in dev, GCS in production
     upload_dir: str = "/tmp/restauro_uploads"
+    gcs_bucket: str = ""  # set to GCS bucket name in production; empty = local disk
+    environment: str = "dev"  # dev | staging | prod
 
     # Stripe (Build 7)
     stripe_secret_key: str = ""

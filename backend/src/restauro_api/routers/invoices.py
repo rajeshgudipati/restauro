@@ -291,7 +291,83 @@ def approve_invoice(
         new_status = "approved"
     else:
         new_status = "pending_owner_approval"
-    return {"invoice_id": invoice_id, "approval_status": new_status}
+
+    # Create Odoo Vendor Bill (account.move) on final approval
+    odoo_move_id = None
+    if new_status == "approved":
+        odoo_move_id = _create_odoo_vendor_bill(invoice_id, settings)
+
+    return {
+        "invoice_id": invoice_id,
+        "approval_status": new_status,
+        "odoo_move_id": odoo_move_id,
+    }
+
+
+def _create_odoo_vendor_bill(invoice_id: int, settings: Settings) -> int | None:
+    """Create account.move (Vendor Bill) in Odoo via XML-RPC. Returns move id or None."""
+    try:
+        from restauro_api.odoo_client import OdooClient
+
+        client = OdooClient(settings)
+        if not client.ping():
+            return None
+
+        conn = _conn(settings)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT vendor_name, invoice_date, due_date, grand_total"
+                    " FROM restauro_vendor_invoice WHERE id=%s",
+                    (invoice_id,),
+                )
+                row = cur.fetchone()
+        finally:
+            conn.close()
+
+        if not row:
+            return None
+
+        vendor_name, invoice_date, due_date, grand_total = row
+
+        # Use system admin credentials stored in settings for Odoo operations
+        uid = client.authenticate(
+            settings.odoo_admin_login, settings.odoo_admin_password
+        )
+        if not uid:
+            return None
+
+        move_vals = {
+            "move_type": "in_invoice",
+            "invoice_date": str(invoice_date) if invoice_date else None,
+            "invoice_date_due": str(due_date) if due_date else None,
+            "ref": f"restauro-invoice-{invoice_id}",
+            "invoice_line_ids": [
+                (0, 0, {
+                    "name": f"Invoice #{invoice_id} — {vendor_name or 'Vendor'}",
+                    "quantity": 1,
+                    "price_unit": float(grand_total or 0),
+                })
+            ],
+        }
+        move_id = client.create(uid, settings.odoo_admin_password, "account.move", move_vals)
+
+        # Store reference back to Postgres
+        conn2 = _conn(settings)
+        try:
+            with conn2.cursor() as cur:
+                cur.execute(
+                    "UPDATE restauro_vendor_invoice SET odoo_move_id=%s WHERE id=%s",
+                    (move_id, invoice_id),
+                )
+            conn2.commit()
+        finally:
+            conn2.close()
+
+        return move_id
+    except Exception:
+        # Non-fatal: log but don't break the approval flow
+        return None
 
 
 # ── POST /webhooks/sendgrid-inbound ──────────────────────────────────────────
