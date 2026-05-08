@@ -18,6 +18,10 @@ app = Celery(
         "restauro_api.agents.quantity_planner",  # Build 4
         "restauro_api.agents.reorder_monitor",  # Build 5
         "restauro_api.agents.invoice_ocr",  # Build 10
+        "restauro_api.tasks.cogs_variance",  # Build 9
+        "restauro_api.tasks.revenue_journal",  # Build 9
+        "restauro_api.tasks.reconciliation",  # Build 11
+        "restauro_api.tasks.tax_remittance",  # Build 11
     ],
 )
 

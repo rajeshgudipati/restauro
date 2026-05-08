@@ -27,6 +27,9 @@ import TimesheetPage from "./pages/staff/TimesheetPage";
 import InvoiceInboxPage from "./pages/invoices/InvoiceInboxPage";
 import InvoiceDetailPage from "./pages/invoices/InvoiceDetailPage";
 import PayrollPage from "./pages/payroll/PayrollPage";
+import VendorPaymentsPage from "./pages/payments/VendorPaymentsPage";
+import TaxCalendarPage from "./pages/tax/TaxCalendarPage";
+import TaxRemittancePage from "./pages/tax/TaxRemittancePage";
 
 export default function App() {
   return (
@@ -67,6 +70,9 @@ export default function App() {
             <Route path="/invoices" element={<InvoiceInboxPage />} />
             <Route path="/invoices/:invoiceId" element={<InvoiceDetailPage />} />
             <Route path="/payroll" element={<PayrollPage />} />
+            <Route path="/payments/vendor" element={<VendorPaymentsPage />} />
+            <Route path="/tax/calendar" element={<TaxCalendarPage />} />
+            <Route path="/tax/remittance" element={<TaxRemittancePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

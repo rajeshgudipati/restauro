@@ -40,6 +40,18 @@ class Settings(BaseSettings):
     invoice_owner_threshold: float = 500.0  # invoices above this need owner approval
     gusto_api_key: str = ""
 
+    # Build 11 — vendor payments + tax
+    plaid_client_id: str = ""
+    plaid_secret: str = ""
+    plaid_env: str = "sandbox"
+    payment_provider: str = ""  # "modern_treasury" | "stripe_ach" — empty = mock
+    modern_treasury_api_key: str = ""
+    modern_treasury_org_id: str = ""
+    avalara_account_id: str = ""
+    avalara_license_key: str = ""
+    taxjar_api_token: str = ""
+    tax_provider: str = ""  # "avalara" | "taxjar" — empty = mock
+
     model_config = {"env_file": ".env", "extra": "ignore"}
 
 

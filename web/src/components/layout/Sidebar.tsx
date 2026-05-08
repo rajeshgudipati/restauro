@@ -79,6 +79,19 @@ const OWNER_NAV: NavSection[] = [
       { icon: "💸", label: "Run Payroll", to: "/payroll" },
     ],
   },
+  {
+    title: "Payments",
+    items: [
+      { icon: "🏦", label: "Vendor Payments", to: "/payments/vendor" },
+    ],
+  },
+  {
+    title: "Tax",
+    items: [
+      { icon: "📅", label: "Tax Calendar", to: "/tax/calendar" },
+      { icon: "📋", label: "Remittance", to: "/tax/remittance" },
+    ],
+  },
 ];
 
 const CHEF_NAV: NavSection[] = [

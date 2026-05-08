@@ -855,6 +855,79 @@ def bootstrap_tables():
             )
         """)
 
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_payment_schedule (
+                id                          SERIAL PRIMARY KEY,
+                restaurant_id               INTEGER NOT NULL,
+                bill_id                     INTEGER,
+                vendor_id                   INTEGER,
+                amount                      NUMERIC(12,2) NOT NULL DEFAULT 0,
+                method                      VARCHAR NOT NULL DEFAULT 'ach',
+                scheduled_date              DATE,
+                executed_at                 TIMESTAMP WITH TIME ZONE,
+                status                      VARCHAR NOT NULL DEFAULT 'scheduled',
+                plaid_transaction_id        VARCHAR,
+                modern_treasury_payment_id  VARCHAR,
+                remittance_sent             BOOLEAN DEFAULT FALSE,
+                payment_provider            VARCHAR DEFAULT 'mock',
+                create_uid                  INTEGER,
+                create_date                 TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid                   INTEGER,
+                write_date                  TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_bank_account (
+                id                              SERIAL PRIMARY KEY,
+                restaurant_id                   INTEGER NOT NULL,
+                plaid_item_id                   VARCHAR,
+                plaid_access_token_encrypted     VARCHAR,
+                account_name                    VARCHAR,
+                account_mask                    VARCHAR,
+                last_balance                    NUMERIC(14,2) DEFAULT 0,
+                balance_updated_at              TIMESTAMP WITH TIME ZONE,
+                create_uid                      INTEGER,
+                create_date                     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid                       INTEGER,
+                write_date                      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_product_tax_code (
+                id                      SERIAL PRIMARY KEY,
+                restaurant_id           INTEGER NOT NULL,
+                product_category_id     INTEGER,
+                product_category_name   VARCHAR NOT NULL,
+                avalara_tax_code        VARCHAR,
+                taxjar_tax_code         VARCHAR,
+                create_uid              INTEGER,
+                create_date             TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid               INTEGER,
+                write_date              TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_tax_remittance (
+                id                  SERIAL PRIMARY KEY,
+                restaurant_id       INTEGER NOT NULL,
+                jurisdiction        VARCHAR NOT NULL,
+                period_start        DATE,
+                period_end          DATE,
+                collected_amount    NUMERIC(14,2) DEFAULT 0,
+                rate_source         VARCHAR DEFAULT 'mock',
+                report_url          VARCHAR,
+                filed_at            TIMESTAMP WITH TIME ZONE,
+                status              VARCHAR NOT NULL DEFAULT 'pending',
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
         # ── Build 8 column additions ──────────────────────────────────────────
         for stmt in [
             "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS device_id"
