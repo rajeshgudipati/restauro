@@ -43,6 +43,7 @@ def _resolve_uid(cur, user_id: int) -> int:
 
 
 class PlanGenerateRequest(BaseModel):
+    restaurant_id: int
     date_from: str  # YYYY-MM-DD
     date_to: str
 
@@ -55,7 +56,7 @@ def generate_quantity_plan(
 ):
     from restauro_api.agents.quantity_planner import run as run_planner  # noqa: PLC0415
 
-    task = run_planner.delay(user["restaurant_id"], body.date_from, body.date_to)
+    task = run_planner.delay(body.restaurant_id, body.date_from, body.date_to)
     return {
         "task_id": task.id,
         "status": "queued",
@@ -80,9 +81,9 @@ def get_quantity_plan(
                 """
                 SELECT id, plan_period_start, plan_period_end, status
                 FROM restauro_quantity_plan
-                WHERE id = %s AND restaurant_id = %s
+                WHERE id = %s
                 """,
-                (plan_id, user["restaurant_id"]),
+                (plan_id,),
             )
             plan = cur.fetchone()
             if not plan:
@@ -127,6 +128,7 @@ def get_quantity_plan(
 
 @router.post("/api/vendor-catalog/upload", status_code=status.HTTP_202_ACCEPTED)
 async def upload_vendor_catalog(
+    restaurant_id: int = Form(...),
     vendor_name: str = Form(...),
     vendor_email: str = Form(...),
     file: UploadFile = File(...),
@@ -139,7 +141,7 @@ async def upload_vendor_catalog(
     from restauro_api.tasks.vendor_catalog import parse_vendor_catalog  # noqa: PLC0415
 
     task = parse_vendor_catalog.delay(
-        restaurant_id=user["restaurant_id"],
+        restaurant_id=restaurant_id,
         vendor_name=vendor_name,
         vendor_email=vendor_email,
         filename=filename,
@@ -153,6 +155,7 @@ async def upload_vendor_catalog(
 
 @router.get("/api/procurement/price-comparison")
 def get_price_comparison(
+    restaurant_id: int,
     user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
@@ -174,7 +177,7 @@ def get_price_comparison(
                 WHERE q.restaurant_id = %s
                 ORDER BY q.ingredient_name, q.quoted_price
                 """,
-                (user["restaurant_id"],),
+                (restaurant_id,),
             )
             rows = cur.fetchall()
     finally:
@@ -189,7 +192,7 @@ def get_price_comparison(
 
     result = []
     for ingredient, quotes in by_ingredient.items():
-        min_price = min(q[2] for q in quotes)
+        min_price = min(float(q[2]) for q in quotes)
         result.append(
             {
                 "ingredient_name": ingredient,
@@ -218,6 +221,7 @@ def get_price_comparison(
 
 
 class LockPricesRequest(BaseModel):
+    restaurant_id: int
     quote_ids: list[int]
 
 
@@ -234,7 +238,7 @@ def lock_prices(
             cur.execute(
                 "UPDATE restauro_vendor_price_quote"
                 " SET is_locked = false WHERE restaurant_id = %s",
-                (user["restaurant_id"],),
+                (body.restaurant_id,),
             )
             # Lock selected quotes
             if body.quote_ids:
@@ -244,7 +248,7 @@ def lock_prices(
                     SET is_locked = true, write_date = %s
                     WHERE id = ANY(%s) AND restaurant_id = %s
                     """,
-                    (datetime.now(UTC), body.quote_ids, user["restaurant_id"]),
+                    (datetime.now(UTC), body.quote_ids, body.restaurant_id),
                 )
             conn.commit()
     finally:
@@ -257,6 +261,7 @@ def lock_prices(
 
 
 class GeneratePosRequest(BaseModel):
+    restaurant_id: int
     plan_id: int
     needed_by_date: str  # YYYY-MM-DD
 
@@ -275,11 +280,11 @@ def generate_pos(
     conn = _conn(settings)
     try:
         with conn.cursor() as cur:
-            # Validate plan belongs to restaurant
+            # Validate plan exists
             cur.execute(
                 "SELECT id FROM restauro_quantity_plan"
                 " WHERE id = %s AND restaurant_id = %s",
-                (body.plan_id, user["restaurant_id"]),
+                (body.plan_id, body.restaurant_id),
             )
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="Plan not found")
@@ -295,7 +300,7 @@ def generate_pos(
                 LEFT JOIN res_partner p ON p.id = q.supplier_id
                 WHERE q.restaurant_id = %s AND q.is_locked = true
                 """,
-                (user["restaurant_id"],),
+                (body.restaurant_id,),
             )
             locked = cur.fetchall()
 
@@ -344,9 +349,9 @@ def generate_pos(
                     RETURNING id
                     """,
                     (
-                        user["restaurant_id"],
+                        body.restaurant_id,
                         supplier_id,
-                        _next_po_number(cur, user["restaurant_id"]),
+                        _next_po_number(cur, body.restaurant_id),
                         order_by,
                         uid,
                         now,
@@ -404,6 +409,7 @@ def generate_pos(
 
 @router.get("/api/procurement/pos")
 def list_pos(
+    restaurant_id: int,
     user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
@@ -421,7 +427,7 @@ def list_pos(
                 WHERE po.restaurant_id = %s
                 ORDER BY po.create_date DESC
                 """,
-                (user["restaurant_id"],),
+                (restaurant_id,),
             )
             rows = cur.fetchall()
     finally:
@@ -462,9 +468,9 @@ def approve_po(
                        p.email AS vendor_email
                 FROM restauro_procurement_po po
                 LEFT JOIN res_partner p ON p.id = po.vendor_id
-                WHERE po.id = %s AND po.restaurant_id = %s
+                WHERE po.id = %s
                 """,
-                (po_id, user["restaurant_id"]),
+                (po_id,),
             )
             po = cur.fetchone()
             if not po:
@@ -568,8 +574,8 @@ def manual_receiving(
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT id, status FROM restauro_procurement_po"
-                " WHERE id = %s AND restaurant_id = %s",
-                (body.po_id, user["restaurant_id"]),
+                " WHERE id = %s",
+                (body.po_id,),
             )
             po = cur.fetchone()
             if not po:

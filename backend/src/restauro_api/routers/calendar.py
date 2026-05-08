@@ -29,6 +29,7 @@ def _conn(settings: Settings):
 
 
 class CalendarEntryCreate(BaseModel):
+    restaurant_id: int
     menu_version_id: int
     starts_on: str  # YYYY-MM-DD
     ends_on: str
@@ -51,6 +52,7 @@ class CalendarEntryUpdate(BaseModel):
 
 @router.get("/menu/calendar")
 def list_calendar(
+    restaurant_id: int,
     user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
@@ -67,7 +69,7 @@ def list_calendar(
                 WHERE c.restaurant_id = %s
                 ORDER BY c.starts_on DESC, c.priority DESC
                 """,
-                (user["restaurant_id"],),
+                (restaurant_id,),
             )
             rows = cur.fetchall()
     finally:
@@ -105,7 +107,7 @@ def create_calendar_entry(
                 SELECT id FROM restauro_menu_version
                 WHERE id = %s AND restaurant_id = %s
                 """,
-                (body.menu_version_id, user["restaurant_id"]),
+                (body.menu_version_id, body.restaurant_id),
             )
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="Menu version not found")
@@ -128,7 +130,7 @@ def create_calendar_entry(
                 RETURNING id
                 """,
                 (
-                    user["restaurant_id"],
+                    body.restaurant_id,
                     body.menu_version_id,
                     body.starts_on,
                     body.ends_on,
@@ -164,8 +166,8 @@ def update_calendar_entry(
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT id FROM restauro_menu_calendar"
-                " WHERE id = %s AND restaurant_id = %s",
-                (entry_id, user["restaurant_id"]),
+                " WHERE id = %s",
+                (entry_id,),
             )
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="Calendar entry not found")
@@ -224,12 +226,14 @@ def delete_calendar_entry(
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT id FROM restauro_menu_calendar"
-                " WHERE id = %s AND restaurant_id = %s",
-                (entry_id, user["restaurant_id"]),
+                " WHERE id = %s",
+                (entry_id,),
             )
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="Calendar entry not found")
-            cur.execute("DELETE FROM restauro_menu_calendar WHERE id = %s", (entry_id,))
+            cur.execute(
+                "DELETE FROM restauro_menu_calendar WHERE id = %s", (entry_id,)
+            )
             conn.commit()
     finally:
         conn.close()
@@ -240,6 +244,7 @@ def delete_calendar_entry(
 
 @router.get("/menu/active")
 def get_active_menu(
+    restaurant_id: int,
     date: str = Query(..., description="YYYY-MM-DD"),
     user: dict = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
@@ -263,7 +268,7 @@ def get_active_menu(
                 ORDER BY c.priority DESC, c.id DESC
                 LIMIT 1
                 """,
-                (user["restaurant_id"], date, date),
+                (restaurant_id, date, date),
             )
             row = cur.fetchone()
     finally:
