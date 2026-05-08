@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
 interface TopBarProps {
@@ -15,13 +16,37 @@ export function TopBar({ breadcrumb, actions }: TopBarProps) {
   );
 }
 
+function NavStrip() {
+  const navigate = useNavigate();
+  return (
+    <div className="flex items-center gap-3 px-4 py-1.5 bg-white border-b border-slate-100 shrink-0">
+      <button
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-700 transition-colors"
+      >
+        ← Back
+      </button>
+      <div className="w-px h-3 bg-slate-200" />
+      <NavLink
+        to="/dashboard"
+        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-700 transition-colors"
+      >
+        ⌂ Home
+      </NavLink>
+    </div>
+  );
+}
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
-      <main className="flex-1 flex flex-col overflow-hidden bg-surf">
-        {children}
-      </main>
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <NavStrip />
+        <main className="flex-1 flex flex-col overflow-y-auto bg-surf">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

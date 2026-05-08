@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import AppLayout, { TopBar } from "../../components/layout/AppLayout";
+import { TopBar } from "../../components/layout/AppLayout";
 import { api } from "../../lib/api";
 import type { MenuVersion, ActivateVersionResponse } from "../../types/api";
 import { cn } from "../../lib/utils";
@@ -35,7 +35,7 @@ export default function MenuVersionsPage() {
   });
 
   return (
-    <AppLayout>
+    <>
       <TopBar
         breadcrumb={
           <>
@@ -69,7 +69,7 @@ export default function MenuVersionsPage() {
           </div>
         )}
       </div>
-    </AppLayout>
+    </>
   );
 }
 

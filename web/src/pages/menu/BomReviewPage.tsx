@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import AppLayout, { TopBar } from "../../components/layout/AppLayout";
+import { TopBar } from "../../components/layout/AppLayout";
 import { api } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import type { BomLine, BomResponse, BomRunStatus } from "../../types/api";
@@ -53,7 +53,7 @@ export default function BomReviewPage() {
   const pct = total > 0 ? Math.round((confirmed / total) * 100) : 0;
 
   return (
-    <AppLayout>
+    <>
       <TopBar
         breadcrumb={
           <>
@@ -159,7 +159,7 @@ export default function BomReviewPage() {
           />
         ))}
       </div>
-    </AppLayout>
+    </>
   );
 }
 

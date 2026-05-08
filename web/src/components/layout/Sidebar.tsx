@@ -87,12 +87,12 @@ export default function Sidebar() {
 
   return (
     <nav className="w-[220px] shrink-0 bg-sb flex flex-col overflow-y-auto">
-      <div className="flex items-center gap-2 px-4 pt-5 pb-3">
+      <NavLink to="/dashboard" className="flex items-center gap-2 px-4 pt-5 pb-3 hover:opacity-80 transition-opacity">
         <span className="text-xl">🍽️</span>
         <span className="text-white font-black text-lg tracking-tight">
           Restauro
         </span>
-      </div>
+      </NavLink>
 
       <div className="px-4 pb-4 text-xs text-slate-400">
         <div className="font-semibold text-slate-200 truncate">

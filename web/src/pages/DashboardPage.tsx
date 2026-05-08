@@ -1,4 +1,4 @@
-import AppLayout, { TopBar } from "../components/layout/AppLayout";
+import { TopBar } from "../components/layout/AppLayout";
 import { useAuth } from "../hooks/useAuth";
 
 export default function DashboardPage() {
@@ -12,7 +12,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <AppLayout>
+    <>
       <TopBar
         breadcrumb={
           <>
@@ -39,7 +39,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-    </AppLayout>
+    </>
   );
 }
 
