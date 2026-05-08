@@ -11,6 +11,12 @@ interface OrderItem {
   quantity: number;
   unit_price: number;
   status: string;
+  comped: boolean;
+  comp_reason: string | null;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
 interface Order {
@@ -50,6 +56,12 @@ export default function OrderEntryPage() {
   const [paying, setPaying] = useState(false);
   const [tender, setTender] = useState("");
   const [busyItem, setBusyItem] = useState<number | null>(null);
+  const [showAdj, setShowAdj] = useState(false);
+  const [discountType, setDiscountType] = useState<"fixed" | "pct">("fixed");
+  const [discountAmt, setDiscountAmt] = useState("");
+  const [discountReason, setDiscountReason] = useState("");
+  const [tipPct, setTipPct] = useState<number | null>(null);
+  const [compPin, setCompPin] = useState("");
 
   async function loadOrder() {
     const res = await api.get<Order>(`/api/orders/${orderId}`);
@@ -100,14 +112,38 @@ export default function OrderEntryPage() {
     await loadOrder();
   }
 
-  async function pay() {
+  async function payCard() {
+    setPaying(true);
+    try {
+      const intent = await api.post<{ payment_intent_id: string }>(
+        `/api/orders/${orderId}/payment/intent`,
+        { payment_method: "card" }
+      );
+      const res = await api.post<{ total: number }>(
+        `/api/orders/${orderId}/payment/confirm`,
+        { payment_intent_id: intent.data.payment_intent_id, payment_method: "card" }
+      );
+      alert(`Card payment accepted! Total: $${res.data.total.toFixed(2)}`);
+      navigate("/pos/floor-plan");
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
+        "Card payment failed";
+      alert(msg);
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  async function payCash() {
     const amount = parseFloat(tender);
     if (isNaN(amount) || amount <= 0) return;
     setPaying(true);
     try {
-      const res = await api.post<{ change_due: number }>(`/api/orders/${orderId}/payment`, {
-        amount_tendered: amount,
-      });
+      const res = await api.post<{ change_due: number }>(
+        `/api/orders/${orderId}/payment`,
+        { amount_tendered: amount }
+      );
       alert(`Paid! Change due: $${res.data.change_due.toFixed(2)}`);
       navigate("/pos/floor-plan");
     } catch (err: unknown) {
@@ -117,6 +153,39 @@ export default function OrderEntryPage() {
       alert(msg);
     } finally {
       setPaying(false);
+    }
+  }
+
+  async function applyTip(tipAmt: number) {
+    await api.post(`/api/orders/${orderId}/tip`, { amount: tipAmt });
+    await loadOrder();
+  }
+
+  async function applyDiscount(type: "fixed" | "pct", amount: number, reason: string) {
+    try {
+      await api.post(`/api/orders/${orderId}/discount`, {
+        discount_type: type, discount_amount: amount, reason,
+      });
+      await loadOrder();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
+        "Discount failed";
+      alert(msg);
+    }
+  }
+
+  async function compOrderItem(itemId: number, reason: string, pin: string) {
+    try {
+      await api.post(`/api/orders/${orderId}/comp-item`, {
+        order_item_id: itemId, reason, manager_pin: pin,
+      });
+      await loadOrder();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
+        "Comp failed";
+      alert(msg);
     }
   }
 
@@ -252,24 +321,139 @@ export default function OrderEntryPage() {
                   </button>
                 )}
 
-                {order.total > 0 && (
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="Amount tendered"
-                      value={tender}
-                      onChange={(e) => setTender(e.target.value)}
-                      className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                    />
+                {/* Adjustments: tip, discount, comp */}
+                {isManager && order.items.length > 0 && (
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
                     <button
-                      onClick={pay}
-                      disabled={paying || !tender}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+                      onClick={() => setShowAdj((v) => !v)}
+                      className="w-full px-3 py-2 text-left text-sm font-semibold text-slate-600 bg-slate-50 flex justify-between"
                     >
-                      Pay
+                      <span>Adjustments</span>
+                      <span>{showAdj ? "▲" : "▼"}</span>
                     </button>
+                    {showAdj && (
+                      <div className="p-3 space-y-3 text-sm">
+                        {/* Tip */}
+                        <div>
+                          <p className="text-xs font-bold text-slate-400 uppercase mb-1">Tip</p>
+                          <div className="flex gap-1 flex-wrap">
+                            {[15, 18, 20, 25].map((pct) => (
+                              <button
+                                key={pct}
+                                onClick={() => {
+                                  const tipAmt = round2(order.subtotal * (pct / 100));
+                                  setTipPct(pct);
+                                  applyTip(tipAmt);
+                                }}
+                                className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${
+                                  tipPct === pct
+                                    ? "bg-primary-600 text-white border-primary-600"
+                                    : "border-slate-300 hover:border-primary-400"
+                                }`}
+                              >
+                                {pct}%
+                              </button>
+                            ))}
+                            <button
+                              onClick={() => { setTipPct(null); applyTip(0); }}
+                              className="px-2 py-1 rounded text-xs font-semibold border border-slate-300 hover:border-red-400 text-red-500"
+                            >
+                              No Tip
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Discount */}
+                        <div>
+                          <p className="text-xs font-bold text-slate-400 uppercase mb-1">Discount</p>
+                          <div className="flex gap-1 mb-1">
+                            <select
+                              value={discountType}
+                              onChange={(e) => setDiscountType(e.target.value as "fixed" | "pct")}
+                              className="border border-slate-300 rounded px-1 py-1 text-xs"
+                            >
+                              <option value="fixed">$</option>
+                              <option value="pct">%</option>
+                            </select>
+                            <input
+                              type="number" min="0" step="0.01"
+                              placeholder="Amount"
+                              value={discountAmt}
+                              onChange={(e) => setDiscountAmt(e.target.value)}
+                              className="flex-1 border border-slate-300 rounded px-2 py-1 text-xs"
+                            />
+                          </div>
+                          <input
+                            placeholder="Reason (required)"
+                            value={discountReason}
+                            onChange={(e) => setDiscountReason(e.target.value)}
+                            className="w-full border border-slate-300 rounded px-2 py-1 text-xs mb-1"
+                          />
+                          <button
+                            disabled={!discountAmt || !discountReason}
+                            onClick={() => {
+                              applyDiscount(discountType, parseFloat(discountAmt), discountReason);
+                              setDiscountAmt(""); setDiscountReason("");
+                            }}
+                            className="w-full py-1 rounded bg-slate-700 text-white text-xs font-semibold disabled:opacity-40"
+                          >
+                            Apply Discount
+                          </button>
+                        </div>
+
+                        {/* Comp item */}
+                        <div>
+                          <p className="text-xs font-bold text-slate-400 uppercase mb-1">Comp Item</p>
+                          <input
+                            placeholder="Manager PIN (if required)"
+                            type="password"
+                            value={compPin}
+                            onChange={(e) => setCompPin(e.target.value)}
+                            className="w-full border border-slate-300 rounded px-2 py-1 text-xs mb-1"
+                          />
+                          {activeItems.map((item) => (
+                            <button
+                              key={item.id}
+                              onClick={() => compOrderItem(item.id, "comp", compPin)}
+                              disabled={item.comped}
+                              className="w-full text-left py-1 px-2 text-xs hover:bg-amber-50 rounded disabled:opacity-40"
+                            >
+                              Comp: {item.item_name}{item.comped ? " ✓" : ""}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {order.total > 0 && (
+                  <div className="space-y-2">
+                    <button
+                      onClick={payCard}
+                      disabled={paying}
+                      className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+                    >
+                      Pay by Card
+                    </button>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Cash tendered"
+                        value={tender}
+                        onChange={(e) => setTender(e.target.value)}
+                        className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                      />
+                      <button
+                        onClick={payCash}
+                        disabled={paying || !tender}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+                      >
+                        Cash
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

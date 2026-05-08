@@ -47,6 +47,7 @@ const OWNER_NAV: NavSection[] = [
     title: "POS",
     items: [
       { icon: "🪑", label: "Floor Plan", to: "/pos/floor-plan" },
+      { icon: "✏️", label: "Edit Floor Plan", to: "/pos/floor-plan/editor" },
       { icon: "🍳", label: "Kitchen Display", to: "/pos/kitchen" },
       { icon: "💵", label: "Shift", to: "/pos/shift" },
     ],

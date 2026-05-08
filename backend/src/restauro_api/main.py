@@ -8,10 +8,12 @@ from restauro_api.routers import (
     health,
     inventory,
     menu,
+    payments,
     pos,
     procurement,
     public_menu,
     receiving,
+    restaurants,
     shifts,
     websocket,
 )
@@ -39,6 +41,8 @@ app.include_router(procurement.router)
 app.include_router(receiving.router)
 app.include_router(inventory.router)
 app.include_router(pos.router)
+app.include_router(payments.router)
 app.include_router(shifts.router)
+app.include_router(restaurants.router)
 app.include_router(websocket.router)
 app.include_router(public_menu.router)

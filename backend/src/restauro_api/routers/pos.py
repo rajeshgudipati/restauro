@@ -1,15 +1,21 @@
 """
-POS — Build 6.
+POS — Builds 6 & 7.
 
-GET  /api/floor-plans/{restaurant_id}   — get floor plan + tables
-PUT  /api/floor-plans/{restaurant_id}   — upsert floor plan + tables
-POST /api/orders                        — create order
-GET  /api/orders/{id}                   — fetch order
-PATCH /api/orders/{id}                  — update status
-POST /api/orders/{id}/items             — add items
-POST /api/orders/{id}/send-to-kitchen   — push to WebSocket
-POST /api/orders/{id}/void-item         — void item with reason
-POST /api/orders/{id}/payment           — record cash payment
+GET  /api/floor-plans/{restaurant_id}        — get floor plan + tables
+PUT  /api/floor-plans/{restaurant_id}        — upsert floor plan + tables
+POST /api/floor-plans/{restaurant_id}/layout — save drag-editor positions
+POST /api/orders                             — create order
+GET  /api/orders/{id}                        — fetch order
+PATCH /api/orders/{id}                       — update status
+POST /api/orders/{id}/items                  — add items
+POST /api/orders/{id}/send-to-kitchen        — push to WebSocket
+POST /api/orders/{id}/void-item              — void item with reason
+POST /api/orders/{id}/tip                    — set tip amount
+POST /api/orders/{id}/discount               — apply discount
+POST /api/orders/{id}/comp-item              — comp item (PIN for high-value)
+POST /api/orders/{id}/split-by-seat          — even split across N seats
+POST /api/orders/{id}/split-by-item          — assign items to seats
+POST /api/orders/{id}/payment                — record cash payment
 """
 
 import json
@@ -86,6 +92,46 @@ class PaymentBody(BaseModel):
     amount_tendered: float
 
 
+class TipBody(BaseModel):
+    amount: float
+
+
+class DiscountBody(BaseModel):
+    discount_type: str = "fixed"  # 'fixed' | 'pct'
+    discount_amount: float
+    reason: str
+
+
+class CompItemBody(BaseModel):
+    order_item_id: int
+    reason: str
+    manager_pin: str = ""
+
+
+class SplitBySeatBody(BaseModel):
+    seat_count: int
+
+
+class ItemSeatAssignment(BaseModel):
+    order_item_id: int
+    seat: int
+
+
+class SplitByItemBody(BaseModel):
+    assignments: list[ItemSeatAssignment]
+
+
+class TablePosition(BaseModel):
+    table_id: int
+    x: float
+    y: float
+    shape: str = "square"
+
+
+class LayoutBody(BaseModel):
+    positions: list[TablePosition]
+
+
 # ── GET /api/floor-plans/{restaurant_id} ─────────────────────────────────────
 
 
@@ -111,7 +157,9 @@ def get_floor_plan(
             cur.execute(
                 """
                 SELECT t.id, t.label, t.seats, t.section, t.status,
-                       t.current_order_id
+                       t.current_order_id,
+                       COALESCE(t.x, 0), COALESCE(t.y, 0),
+                       COALESCE(t.shape, 'square')
                 FROM restauro_table t
                 WHERE t.floor_plan_id = %s
                 ORDER BY t.label
@@ -126,6 +174,9 @@ def get_floor_plan(
                     "section": r[3],
                     "status": r[4],
                     "current_order_id": r[5],
+                    "x": float(r[6]),
+                    "y": float(r[7]),
+                    "shape": r[8],
                 }
                 for r in cur.fetchall()
             ]
@@ -264,7 +315,11 @@ def get_order(
             cur.execute(
                 """
                 SELECT id, order_number, table_id, status, subtotal, tax, total,
-                       payment_status, guest_count, amount_tendered, change_due
+                       payment_status, guest_count, amount_tendered, change_due,
+                       COALESCE(tip, 0), COALESCE(discount_amount, 0),
+                       COALESCE(discount_type, 'fixed'),
+                       COALESCE(payment_splits_json, '{}'),
+                       COALESCE(payment_method, 'cash')
                 FROM restauro_order WHERE id = %s
                 """,
                 (order_id,),
@@ -276,7 +331,8 @@ def get_order(
             cur.execute(
                 """
                 SELECT id, item_name, quantity, unit_price, modifiers_json,
-                       status, sent_at, void_reason
+                       status, sent_at, void_reason,
+                       COALESCE(comped, FALSE), comp_reason
                 FROM restauro_order_item WHERE order_id = %s
                 """,
                 (order_id,),
@@ -291,6 +347,8 @@ def get_order(
                     "status": r[5],
                     "sent_at": r[6].isoformat() if r[6] else None,
                     "void_reason": r[7],
+                    "comped": r[8],
+                    "comp_reason": r[9],
                 }
                 for r in cur.fetchall()
             ]
@@ -309,6 +367,11 @@ def get_order(
         "guest_count": row[8],
         "amount_tendered": float(row[9]) if row[9] else None,
         "change_due": float(row[10]) if row[10] else None,
+        "tip": float(row[11]),
+        "discount_amount": float(row[12]),
+        "discount_type": row[13],
+        "payment_splits": json.loads(row[14]) if row[14] else {},
+        "payment_method": row[15],
         "items": items,
     }
 
@@ -631,6 +694,294 @@ def record_payment(
     }
 
 
+# ── POST /api/floor-plans/{restaurant_id}/layout ─────────────────────────────
+
+
+@router.post("/floor-plans/{restaurant_id}/layout")
+def save_layout(
+    restaurant_id: int,
+    body: LayoutBody,
+    user: dict = Depends(require_role("owner", "manager")),
+    settings: Settings = Depends(get_settings),
+):
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            now = datetime.now(UTC)
+            for pos in body.positions:
+                cur.execute(
+                    """
+                    UPDATE restauro_table
+                    SET x=%s, y=%s, shape=%s, write_date=%s
+                    WHERE id=%s AND restaurant_id=%s
+                    """,
+                    (pos.x, pos.y, pos.shape, now, pos.table_id, restaurant_id),
+                )
+            conn.commit()
+    finally:
+        conn.close()
+    return {"status": "saved", "updated": len(body.positions)}
+
+
+# ── POST /api/orders/{id}/tip ─────────────────────────────────────────────────
+
+
+@router.post("/orders/{order_id}/tip")
+def set_tip(
+    order_id: int,
+    body: TipBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    if body.amount < 0:
+        raise HTTPException(status_code=400, detail="Tip cannot be negative")
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, restaurant_id FROM restauro_order WHERE id = %s",
+                (order_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found")
+            restaurant_id = row[1]
+
+            now = datetime.now(UTC)
+            cur.execute(
+                "UPDATE restauro_order SET tip=%s, write_date=%s WHERE id=%s",
+                (body.amount, now, order_id),
+            )
+            tax_rate = _get_tax_rate(cur, restaurant_id)
+            _, _, total = _recalc_totals(cur, order_id, tax_rate)
+            conn.commit()
+    finally:
+        conn.close()
+    return {"tip": body.amount, "total": total}
+
+
+# ── POST /api/orders/{id}/discount ───────────────────────────────────────────
+
+
+@router.post("/orders/{order_id}/discount")
+def apply_discount(
+    order_id: int,
+    body: DiscountBody,
+    user: dict = Depends(require_role("owner", "manager")),
+    settings: Settings = Depends(get_settings),
+):
+    if body.discount_amount < 0:
+        raise HTTPException(status_code=400, detail="Discount cannot be negative")
+    if body.discount_type not in ("fixed", "pct"):
+        raise HTTPException(
+            status_code=400, detail="discount_type must be fixed or pct"
+        )
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, restaurant_id FROM restauro_order WHERE id = %s",
+                (order_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found")
+            restaurant_id = row[1]
+            uid = _resolve_uid(cur, user["user_id"])
+            now = datetime.now(UTC)
+
+            cur.execute(
+                """
+                UPDATE restauro_order
+                SET discount_amount=%s, discount_type=%s, write_date=%s
+                WHERE id=%s
+                """,
+                (body.discount_amount, body.discount_type, now, order_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO restauro_audit_log
+                    (user_id, action, target_model, target_id, reason,
+                     timestamp, create_uid, create_date, write_uid, write_date)
+                VALUES (%s,'apply_discount','restauro.order',%s,%s,%s,%s,%s,%s,%s)
+                """,
+                (uid, order_id, body.reason, now, uid, now, uid, now),
+            )
+            tax_rate = _get_tax_rate(cur, restaurant_id)
+            _, _, total = _recalc_totals(cur, order_id, tax_rate)
+            conn.commit()
+    finally:
+        conn.close()
+    return {
+        "discount_type": body.discount_type,
+        "discount_amount": body.discount_amount,
+        "total": total,
+    }
+
+
+# ── POST /api/orders/{id}/comp-item ──────────────────────────────────────────
+
+
+@router.post("/orders/{order_id}/comp-item")
+def comp_item(
+    order_id: int,
+    body: CompItemBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, restaurant_id FROM restauro_order WHERE id = %s",
+                (order_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found")
+            restaurant_id = row[1]
+
+            cur.execute(
+                "SELECT id, unit_price, quantity, status"
+                " FROM restauro_order_item WHERE id=%s AND order_id=%s",
+                (body.order_item_id, order_id),
+            )
+            item = cur.fetchone()
+            if not item:
+                raise HTTPException(status_code=404, detail="Order item not found")
+            if item[3] == "voided":
+                raise HTTPException(status_code=400, detail="Cannot comp a voided item")
+
+            item_value = float(item[1]) * item[2]
+            if item_value > settings.comp_threshold:
+                if body.manager_pin != settings.manager_comp_pin:
+                    raise HTTPException(
+                        status_code=403, detail="Manager PIN required for this comp"
+                    )
+
+            uid = _resolve_uid(cur, user["user_id"])
+            now = datetime.now(UTC)
+            cur.execute(
+                """
+                UPDATE restauro_order_item
+                SET comped=TRUE, comp_reason=%s, write_date=%s WHERE id=%s
+                """,
+                (body.reason, now, body.order_item_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO restauro_audit_log
+                    (user_id, action, target_model, target_id, reason,
+                     timestamp, create_uid, create_date, write_uid, write_date)
+                VALUES (%s,'comp_item','restauro.order_item',%s,%s,%s,%s,%s,%s,%s)
+                """,
+                (uid, body.order_item_id, body.reason, now, uid, now, uid, now),
+            )
+            tax_rate = _get_tax_rate(cur, restaurant_id)
+            _, _, total = _recalc_totals(cur, order_id, tax_rate)
+            conn.commit()
+    finally:
+        conn.close()
+    return {"status": "comped", "order_item_id": body.order_item_id, "total": total}
+
+
+# ── POST /api/orders/{id}/split-by-seat ──────────────────────────────────────
+
+
+@router.post("/orders/{order_id}/split-by-seat")
+def split_by_seat(
+    order_id: int,
+    body: SplitBySeatBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    if body.seat_count < 2:
+        raise HTTPException(status_code=400, detail="seat_count must be >= 2")
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT total FROM restauro_order WHERE id = %s", (order_id,)
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found")
+            total = float(row[0])
+            per_seat = round(total / body.seat_count, 2)
+            # Last seat absorbs rounding
+            splits = [per_seat] * (body.seat_count - 1)
+            last = round(total - sum(splits), 2)
+            splits.append(last)
+            splits_json = json.dumps(
+                {str(i + 1): s for i, s in enumerate(splits)}
+            )
+            now = datetime.now(UTC)
+            cur.execute(
+                "UPDATE restauro_order SET payment_splits_json=%s,"
+                " write_date=%s WHERE id=%s",
+                (splits_json, now, order_id),
+            )
+            conn.commit()
+    finally:
+        conn.close()
+    return {"split_type": "by_seat", "splits": splits}
+
+
+# ── POST /api/orders/{id}/split-by-item ──────────────────────────────────────
+
+
+@router.post("/orders/{order_id}/split-by-item")
+def split_by_item(
+    order_id: int,
+    body: SplitByItemBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, restaurant_id FROM restauro_order WHERE id = %s",
+                (order_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found")
+            restaurant_id = row[1]
+
+            seat_totals: dict[int, float] = {}
+            for assignment in body.assignments:
+                cur.execute(
+                    "SELECT unit_price, quantity FROM restauro_order_item"
+                    " WHERE id=%s AND order_id=%s AND status != 'voided'"
+                    " AND COALESCE(comped, FALSE) = FALSE",
+                    (assignment.order_item_id, order_id),
+                )
+                item = cur.fetchone()
+                if not item:
+                    continue
+                price = float(item[0]) * item[1]
+                seat_totals[assignment.seat] = (
+                    seat_totals.get(assignment.seat, 0.0) + price
+                )
+
+            tax_rate = _get_tax_rate(cur, restaurant_id)
+            splits = {
+                str(seat): round(amt * (1 + tax_rate), 2)
+                for seat, amt in seat_totals.items()
+            }
+            now = datetime.now(UTC)
+            cur.execute(
+                "UPDATE restauro_order SET payment_splits_json=%s,"
+                " write_date=%s WHERE id=%s",
+                (json.dumps(splits), now, order_id),
+            )
+            conn.commit()
+    finally:
+        conn.close()
+    return {"split_type": "by_item", "splits": splits}
+
+
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
@@ -652,17 +1003,40 @@ def _get_tax_rate(cur, restaurant_id: int) -> float:
 
 
 def _recalc_totals(cur, order_id: int, tax_rate: float):
+    # Subtotal excludes voided and comped items
     cur.execute(
         """
         SELECT COALESCE(SUM(unit_price * quantity), 0)
         FROM restauro_order_item
         WHERE order_id = %s AND status != 'voided'
+          AND COALESCE(comped, FALSE) = FALSE
         """,
         (order_id,),
     )
     subtotal = float(cur.fetchone()[0])
-    tax = round(subtotal * tax_rate, 2)
-    total = round(subtotal + tax, 2)
+
+    # Read discount and tip from the order itself
+    cur.execute(
+        """
+        SELECT COALESCE(discount_amount, 0),
+               COALESCE(discount_type, 'fixed'),
+               COALESCE(tip, 0)
+        FROM restauro_order WHERE id = %s
+        """,
+        (order_id,),
+    )
+    row = cur.fetchone()
+    discount_amount = float(row[0])
+    discount_type = row[1]
+    tip = float(row[2])
+
+    if discount_type == "pct":
+        net = max(0.0, subtotal * (1 - discount_amount / 100))
+    else:
+        net = max(0.0, subtotal - discount_amount)
+
+    tax = round(net * tax_rate, 2)
+    total = round(net + tax + tip, 2)
     cur.execute(
         "UPDATE restauro_order SET subtotal=%s, tax=%s, total=%s WHERE id=%s",
         (subtotal, tax, total, order_id),

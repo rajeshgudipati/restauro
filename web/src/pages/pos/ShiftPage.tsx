@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { TopBar } from "../../components/layout/AppLayout";
 import { api } from "../../lib/api";
 import { useRestaurantId } from "../../hooks/useRestaurantId";
@@ -20,6 +21,7 @@ interface ShiftSummary {
 
 export default function ShiftPage() {
   const rid = useRestaurantId();
+  const navigate = useNavigate();
 
   const [openingCash, setOpeningCash] = useState("");
   const [closingCash, setClosingCash] = useState("");
@@ -207,15 +209,23 @@ export default function ShiftPage() {
               )}
             </dl>
 
-            <button
-              onClick={() => {
-                setSummary(null);
-                setCurrentShiftId(null);
-              }}
-              className="mt-4 w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm transition-colors"
-            >
-              Start New Shift
-            </button>
+            <div className="mt-4 space-y-2">
+              <button
+                onClick={() => navigate(`/pos/shifts/${summary.id}/report`)}
+                className="w-full py-2.5 rounded-xl border border-primary-400 text-primary-600 font-semibold text-sm transition-colors hover:bg-primary-50"
+              >
+                View Full Report
+              </button>
+              <button
+                onClick={() => {
+                  setSummary(null);
+                  setCurrentShiftId(null);
+                }}
+                className="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm transition-colors"
+              >
+                Start New Shift
+              </button>
+            </div>
           </div>
         )}
       </div>

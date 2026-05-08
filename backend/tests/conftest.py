@@ -630,4 +630,47 @@ def bootstrap_tables():
             )
         """)
 
+        # ── Build 7 column additions ──────────────────────────────────────────
+        for stmt in [
+            # restauro_order — payments, tips, discounts, splits
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS tip"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS discount_amount"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS discount_type"
+            "               VARCHAR(20) DEFAULT 'fixed'",
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS payment_splits_json"
+            "               TEXT DEFAULT '{}'",
+            "ALTER TABLE restauro_order"
+            " ADD COLUMN IF NOT EXISTS stripe_payment_intent_id VARCHAR(255)",
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS payment_method"
+            "               VARCHAR(20) DEFAULT 'cash'",
+            # restauro_order_item — comps
+            "ALTER TABLE restauro_order_item ADD COLUMN IF NOT EXISTS comped"
+            "               BOOLEAN DEFAULT FALSE",
+            "ALTER TABLE restauro_order_item ADD COLUMN IF NOT EXISTS comp_reason"
+            "               VARCHAR(255)",
+            # restauro_shift — payment method breakdown
+            "ALTER TABLE restauro_shift ADD COLUMN IF NOT EXISTS card_total"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_shift ADD COLUMN IF NOT EXISTS digital_wallet_total"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_shift ADD COLUMN IF NOT EXISTS tips_total"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_shift ADD COLUMN IF NOT EXISTS comps_total"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_shift ADD COLUMN IF NOT EXISTS voids_total"
+            "               NUMERIC(12,2) DEFAULT 0",
+            "ALTER TABLE restauro_shift ADD COLUMN IF NOT EXISTS report_pdf_url"
+            "               VARCHAR(500)",
+            # restauro_table — drag-editor positions
+            "ALTER TABLE restauro_table ADD COLUMN IF NOT EXISTS x"
+            "               NUMERIC(10,2) DEFAULT 0",
+            "ALTER TABLE restauro_table ADD COLUMN IF NOT EXISTS y"
+            "               NUMERIC(10,2) DEFAULT 0",
+            "ALTER TABLE restauro_table ADD COLUMN IF NOT EXISTS shape"
+            "               VARCHAR(20) DEFAULT 'square'",
+        ]:
+            cur.execute(stmt)
+
     conn.close()

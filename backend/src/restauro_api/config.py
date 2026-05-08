@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     # File storage (Build 2: local tmp; Build 3+: R2/S3)
     upload_dir: str = "/tmp/restauro_uploads"
 
+    # Stripe (Build 7)
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+
+    # POS comp / discount controls
+    comp_threshold: float = 20.0
+    manager_comp_pin: str = "1234"
+
     model_config = {"env_file": ".env", "extra": "ignore"}
 
 

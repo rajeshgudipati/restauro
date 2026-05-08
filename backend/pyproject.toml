@@ -23,6 +23,8 @@ dependencies = [
     "pint>=0.24",
     "beautifulsoup4>=4.12",
     "sendgrid>=6.11",
+    "stripe>=8.0",
+    "fpdf2>=2.7",
 ]
 
 [build-system]
