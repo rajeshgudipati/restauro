@@ -1,13 +1,14 @@
 """
-Payments — Build 7.
+Payments — Builds 7 & 8.
 
-POST /api/orders/{id}/payment/intent   — create Stripe PaymentIntent
-POST /api/orders/{id}/payment/confirm  — confirm + capture
-POST /webhooks/stripe                  — Stripe event handler
+POST /api/orders/{id}/payment/intent        — create Stripe PaymentIntent
+POST /api/orders/{id}/payment/confirm       — confirm + capture
+POST /api/stripe/terminal/connection-token  — Stripe Terminal connection token
+POST /api/stripe/terminal/payment-intent   — Terminal PaymentIntent
+POST /webhooks/stripe                       — Stripe event handler
 
-When STRIPE_SECRET_KEY is unset (CI / dev without Stripe) the intent
-endpoint returns a mock client_secret and confirm marks the order paid
-directly — all other logic is identical.
+When STRIPE_SECRET_KEY is unset (CI / dev) all Stripe calls return mock
+responses — all other logic is identical.
 """
 
 from datetime import UTC, datetime
@@ -33,6 +34,10 @@ class PaymentIntentBody(BaseModel):
 class ConfirmBody(BaseModel):
     payment_intent_id: str
     payment_method: str = "card"
+
+
+class TerminalPaymentBody(BaseModel):
+    order_id: int
 
 
 # ── POST /api/orders/{id}/payment/intent ─────────────────────────────────────
@@ -172,6 +177,75 @@ def confirm_payment(
         "payment_method": body.payment_method,
         "total": total,
         "payment_intent_id": body.payment_intent_id,
+    }
+
+
+# ── POST /api/stripe/terminal/connection-token ───────────────────────────────
+
+
+@router.post("/stripe/terminal/connection-token")
+def get_terminal_connection_token(
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    if not settings.stripe_secret_key:
+        return {"secret": "mock_connection_token", "mock": True}
+    import stripe  # noqa: PLC0415
+
+    stripe.api_key = settings.stripe_secret_key
+    token = stripe.terminal.ConnectionToken.create()
+    return {"secret": token.secret, "mock": False}
+
+
+# ── POST /api/stripe/terminal/payment-intent ─────────────────────────────────
+
+
+@router.post("/stripe/terminal/payment-intent")
+def create_terminal_payment_intent(
+    body: TerminalPaymentBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT total, payment_status FROM restauro_order WHERE id = %s",
+                (body.order_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found")
+            if row[1] == "paid":
+                raise HTTPException(status_code=400, detail="Order already paid")
+            total_cents = int(round(float(row[0]) * 100))
+    finally:
+        conn.close()
+
+    if not settings.stripe_secret_key:
+        mock_id = f"pi_terminal_mock_{body.order_id}"
+        return {
+            "payment_intent_id": mock_id,
+            "client_secret": f"{mock_id}_secret",
+            "amount": total_cents,
+            "mock": True,
+        }
+
+    import stripe  # noqa: PLC0415
+
+    stripe.api_key = settings.stripe_secret_key
+    intent = stripe.PaymentIntent.create(
+        amount=total_cents,
+        currency="usd",
+        payment_method_types=["card_present"],
+        capture_method="manual",
+        metadata={"order_id": body.order_id, "channel": "terminal"},
+    )
+    return {
+        "payment_intent_id": intent.id,
+        "client_secret": intent.client_secret,
+        "amount": total_cents,
+        "mock": False,
     }
 
 

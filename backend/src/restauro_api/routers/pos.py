@@ -1,12 +1,16 @@
 """
-POS — Builds 6 & 7.
+POS — Builds 6, 7 & 8.
 
 GET  /api/floor-plans/{restaurant_id}        — get floor plan + tables
 PUT  /api/floor-plans/{restaurant_id}        — upsert floor plan + tables
 POST /api/floor-plans/{restaurant_id}/layout — save drag-editor positions
+GET  /api/orders                             — list orders (KDS / sync)
+GET  /api/orders/sync                        — pull changes since timestamp
+POST /api/orders/sync/push                   — push offline batch
 POST /api/orders                             — create order
 GET  /api/orders/{id}                        — fetch order
 PATCH /api/orders/{id}                       — update status
+PATCH /api/orders/{id}/items/{item_id}       — update item status (KDS)
 POST /api/orders/{id}/items                  — add items
 POST /api/orders/{id}/send-to-kitchen        — push to WebSocket
 POST /api/orders/{id}/void-item              — void item with reason
@@ -130,6 +134,28 @@ class TablePosition(BaseModel):
 
 class LayoutBody(BaseModel):
     positions: list[TablePosition]
+
+
+class UpdateOrderItemBody(BaseModel):
+    status: str  # 'in_prep' | 'ready'
+
+
+class SyncPushItem(BaseModel):
+    menu_item_id: int
+    quantity: int = 1
+
+
+class SyncPushOrder(BaseModel):
+    device_id: str
+    local_order_id: str
+    restaurant_id: int
+    table_id: int | None = None
+    guest_count: int = 1
+    items: list[SyncPushItem]
+
+
+class SyncPushBody(BaseModel):
+    orders: list[SyncPushOrder]
 
 
 # ── GET /api/floor-plans/{restaurant_id} ─────────────────────────────────────
@@ -300,6 +326,226 @@ def create_order(
     return {"id": order_id, "order_number": order_number, "status": "placed"}
 
 
+# ── GET /api/orders ───────────────────────────────────────────────────────────
+
+
+@router.get("/orders")
+def list_orders(
+    restaurant_id: int,
+    status: str | None = None,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            if status:
+                cur.execute(
+                    """
+                    SELECT o.id, o.order_number, o.status, o.table_id,
+                           t.label, o.guest_count,
+                           COALESCE(o.subtotal, 0), COALESCE(o.total, 0),
+                           o.payment_status
+                    FROM restauro_order o
+                    LEFT JOIN restauro_table t ON t.id = o.table_id
+                    WHERE o.restaurant_id = %s AND o.status = %s
+                    ORDER BY o.id
+                    """,
+                    (restaurant_id, status),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT o.id, o.order_number, o.status, o.table_id,
+                           t.label, o.guest_count,
+                           COALESCE(o.subtotal, 0), COALESCE(o.total, 0),
+                           o.payment_status
+                    FROM restauro_order o
+                    LEFT JOIN restauro_table t ON t.id = o.table_id
+                    WHERE o.restaurant_id = %s
+                    ORDER BY o.id DESC LIMIT 100
+                    """,
+                    (restaurant_id,),
+                )
+            order_rows = cur.fetchall()
+
+            orders = []
+            for r in order_rows:
+                oid = r[0]
+                cur.execute(
+                    """
+                    SELECT id, item_name, quantity, status
+                    FROM restauro_order_item
+                    WHERE order_id = %s AND status != 'voided'
+                    ORDER BY id
+                    """,
+                    (oid,),
+                )
+                items = [
+                    {
+                        "id": ir[0], "item_name": ir[1],
+                        "quantity": ir[2], "status": ir[3],
+                    }
+                    for ir in cur.fetchall()
+                ]
+                cur.execute(
+                    "SELECT MIN(sent_at) FROM restauro_order_item WHERE order_id=%s",
+                    (oid,),
+                )
+                sent_row = cur.fetchone()
+                sent_at = sent_row[0] if sent_row else None
+                orders.append({
+                    "id": r[0], "order_number": r[1], "status": r[2],
+                    "table_id": r[3], "table_label": r[4], "guest_count": r[5],
+                    "subtotal": float(r[6]), "total": float(r[7]),
+                    "payment_status": r[8],
+                    "sent_at": sent_at.isoformat() if sent_at else None,
+                    "items": items,
+                })
+    finally:
+        conn.close()
+    return {"orders": orders}
+
+
+# ── GET /api/orders/sync ─────────────────────────────────────────────────────
+
+
+@router.get("/orders/sync")
+def sync_pull(
+    restaurant_id: int,
+    since: str,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    """Return orders with write_date > `since` (ISO 8601)."""
+    try:
+        since_dt = datetime.fromisoformat(since.replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid `since` timestamp")
+
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, order_number, status, payment_status,
+                       COALESCE(total, 0), write_date,
+                       COALESCE(device_id, ''),
+                       COALESCE(sync_status, 'synced'),
+                       COALESCE(local_order_id, '')
+                FROM restauro_order
+                WHERE restaurant_id = %s AND write_date > %s
+                ORDER BY write_date
+                LIMIT 500
+                """,
+                (restaurant_id, since_dt),
+            )
+            rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    orders = [
+        {
+            "id": r[0], "order_number": r[1], "status": r[2],
+            "payment_status": r[3], "total": float(r[4]),
+            "updated_at": r[5].isoformat() if r[5] else None,
+            "device_id": r[6], "sync_status": r[7], "local_order_id": r[8],
+        }
+        for r in rows
+    ]
+    return {"orders": orders, "since": since}
+
+
+# ── POST /api/orders/sync/push ────────────────────────────────────────────────
+
+
+@router.post("/orders/sync/push")
+def sync_push(
+    body: SyncPushBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    """Accept a batch of offline-created orders; idempotent via local_order_id."""
+    synced = []
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            uid = _resolve_uid(cur, user["user_id"])
+            now = datetime.now(UTC)
+
+            for order in body.orders:
+                # Dedup: if this device_id + local_order_id already exists, skip
+                cur.execute(
+                    """
+                    SELECT id FROM restauro_order
+                    WHERE device_id = %s AND local_order_id = %s
+                    LIMIT 1
+                    """,
+                    (order.device_id, order.local_order_id),
+                )
+                existing = cur.fetchone()
+                if existing:
+                    synced.append({
+                        "local_id": order.local_order_id,
+                        "server_id": existing[0], "created": False,
+                    })
+                    continue
+
+                cur.execute(
+                    """
+                    INSERT INTO restauro_order
+                        (restaurant_id, order_number, table_id, server_id,
+                         guest_count, status, subtotal, tax, total,
+                         payment_status, device_id, sync_status, local_order_id,
+                         create_uid, create_date, write_uid, write_date)
+                    VALUES (%s,'TMP',%s,%s,%s,'placed',0,0,0,'pending',
+                            %s,'synced',%s,%s,%s,%s,%s)
+                    RETURNING id
+                    """,
+                    (
+                        order.restaurant_id, order.table_id, uid,
+                        order.guest_count, order.device_id, order.local_order_id,
+                        uid, now, uid, now,
+                    ),
+                )
+                server_id = cur.fetchone()[0]
+                order_number = f"ORD-{server_id:04d}"
+                cur.execute(
+                    "UPDATE restauro_order SET order_number=%s WHERE id=%s",
+                    (order_number, server_id),
+                )
+
+                tax_rate = _get_tax_rate(cur, order.restaurant_id)
+                for item in order.items:
+                    cur.execute(
+                        "SELECT name, price FROM restauro_menu_item WHERE id=%s",
+                        (item.menu_item_id,),
+                    )
+                    mi = cur.fetchone()
+                    if not mi:
+                        continue
+                    cur.execute(
+                        """
+                        INSERT INTO restauro_order_item
+                            (order_id, menu_item_id, item_name, quantity,
+                             unit_price, status,
+                             create_uid, create_date, write_uid, write_date)
+                        VALUES (%s,%s,%s,%s,%s,'pending',%s,%s,%s,%s)
+                        """,
+                        (server_id, item.menu_item_id, mi[0], item.quantity,
+                         float(mi[1] or 0), uid, now, uid, now),
+                    )
+                _recalc_totals(cur, server_id, tax_rate)
+                conn.commit()
+                synced.append({
+                    "local_id": order.local_order_id,
+                    "server_id": server_id, "created": True,
+                })
+    finally:
+        conn.close()
+    return {"synced": synced, "count": len(synced)}
+
+
 # ── GET /api/orders/{id} ──────────────────────────────────────────────────────
 
 
@@ -424,6 +670,71 @@ def update_order_status(
                                                    "order_id": order_id,
                                                    "status": body.status})
     return {"id": order_id, "status": body.status}
+
+
+# ── PATCH /api/orders/{id}/items/{item_id} ───────────────────────────────────
+
+
+@router.patch("/orders/{order_id}/items/{item_id}")
+def update_order_item(
+    order_id: int,
+    item_id: int,
+    body: UpdateOrderItemBody,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    allowed = {"in_prep", "ready"}
+    if body.status not in allowed:
+        raise HTTPException(status_code=400, detail="status must be in_prep or ready")
+
+    conn = _conn(settings)
+    restaurant_id = None
+    auto_ready = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM restauro_order_item WHERE id=%s AND order_id=%s",
+                (item_id, order_id),
+            )
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Item not found")
+
+            now = datetime.now(UTC)
+            cur.execute(
+                "UPDATE restauro_order_item SET status=%s, write_date=%s WHERE id=%s",
+                (body.status, now, item_id),
+            )
+
+            if body.status == "ready":
+                cur.execute(
+                    "SELECT id FROM restauro_order_item WHERE order_id=%s"
+                    " AND status NOT IN ('ready','voided')"
+                    " AND COALESCE(comped, FALSE) = FALSE",
+                    (order_id,),
+                )
+                if not cur.fetchall():
+                    cur.execute(
+                        "SELECT restaurant_id FROM restauro_order WHERE id=%s",
+                        (order_id,),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        restaurant_id = row[0]
+                    cur.execute(
+                        "UPDATE restauro_order SET status='ready', write_date=%s"
+                        " WHERE id=%s",
+                        (now, order_id),
+                    )
+                    auto_ready = True
+
+            conn.commit()
+    finally:
+        conn.close()
+
+    if auto_ready and restaurant_id:
+        _publish(settings, restaurant_id, "orders",
+                 {"type": "order_updated", "order_id": order_id, "status": "ready"})
+    return {"item_id": item_id, "status": body.status, "order_ready": auto_ready}
 
 
 # ── POST /api/orders/{id}/items ───────────────────────────────────────────────

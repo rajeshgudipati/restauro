@@ -673,4 +673,15 @@ def bootstrap_tables():
         ]:
             cur.execute(stmt)
 
+        # ── Build 8 column additions ──────────────────────────────────────────
+        for stmt in [
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS device_id"
+            "   VARCHAR(100)",
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS sync_status"
+            "   VARCHAR(20) DEFAULT 'synced'",
+            "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS local_order_id"
+            "   VARCHAR(100)",
+        ]:
+            cur.execute(stmt)
+
     conn.close()
