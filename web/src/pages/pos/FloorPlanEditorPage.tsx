@@ -75,18 +75,44 @@ export default function FloorPlanEditorPage() {
   async function addTable() {
     if (!newTable.label.trim()) return;
     setSaving(true);
-    // First save via PUT to create the table in DB
+
+    // Build the full table list with positions
     const all: TableDef[] = [
       ...tables,
       { ...newTable, x: 20 + tables.length * 90, y: 20 },
     ];
+
+    // PUT creates/updates table definitions in DB (no x/y in this call)
     await api.put(`/api/floor-plans/${rid}`, {
       name: "Main Floor",
       tables: all.map((t) => ({
         label: t.label, seats: t.seats, section: t.section,
       })),
     });
-    await load();
+
+    // Reload to get DB-assigned IDs, but preserve our local x/y/shape
+    const res = await api.get<{ tables: TableDef[] }>(`/api/floor-plans/${rid}`);
+    const posMap = new Map(
+      all.map((t) => [t.label, { x: t.x, y: t.y, shape: t.shape }])
+    );
+    const merged = res.data.tables.map((t) => ({
+      ...t,
+      shape: ((posMap.get(t.label)?.shape ?? t.shape ?? "square") as TableDef["shape"]),
+      x: posMap.get(t.label)?.x ?? t.x ?? 0,
+      y: posMap.get(t.label)?.y ?? t.y ?? 0,
+    }));
+    setTables(merged);
+
+    // Persist positions for all tables so they survive a page reload
+    const withIds = merged.filter((t) => t.id);
+    if (withIds.length > 0) {
+      await api.post(`/api/floor-plans/${rid}/layout`, {
+        positions: withIds.map((t) => ({
+          table_id: t.id, x: t.x, y: t.y, shape: t.shape,
+        })),
+      });
+    }
+
     setNewTable({ label: "", seats: 4, section: "Main", shape: "square" });
     setSaving(false);
   }
