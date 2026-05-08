@@ -14,6 +14,8 @@ import os
 import re
 import textwrap
 from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
 import pdfplumber
@@ -81,40 +83,43 @@ def _parse_with_claude(text: str) -> dict:
         - Return ONLY valid JSON. No markdown fences, no explanation.
     """)
 
-    started = datetime.now(UTC)
-    response = client.messages.create(
-        model=model,
-        max_tokens=4096,
-        system=[
-            {
-                "type": "text",
-                "text": system,
-                "cache_control": {"type": "ephemeral"},
-            }
-        ],
-        messages=[{"role": "user", "content": text[:20000]}],
-    )
-    latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
+    try:
+        started = datetime.now(UTC)
+        response = client.messages.create(
+            model=model,
+            max_tokens=4096,
+            system=[
+                {
+                    "type": "text",
+                    "text": system,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            messages=[{"role": "user", "content": text[:20000]}],
+        )
+        latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
 
-    raw = response.content[0].text.strip()
+        raw = response.content[0].text.strip()
 
-    # Strip markdown code fences if Claude included them anyway
-    raw = re.sub(r"^```(?:json)?\s*", "", raw)
-    raw = re.sub(r"\s*```$", "", raw)
+        # Strip markdown code fences if Claude included them anyway
+        raw = re.sub(r"^```(?:json)?\s*", "", raw)
+        raw = re.sub(r"\s*```$", "", raw)
 
-    parsed = json.loads(raw)
+        parsed = json.loads(raw)
 
-    # Log to ai_suggestion
-    _log_ai_call(
-        agent_name="MenuParserAgent",
-        model=model,
-        prompt_tokens=response.usage.input_tokens,
-        completion_tokens=response.usage.output_tokens,
-        cache_hit=getattr(response.usage, "cache_read_input_tokens", 0) > 0,
-        latency_ms=latency_ms,
-    )
+        # Log to ai_suggestion
+        _log_ai_call(
+            agent_name="MenuParserAgent",
+            model=model,
+            prompt_tokens=response.usage.input_tokens,
+            completion_tokens=response.usage.output_tokens,
+            cache_hit=getattr(response.usage, "cache_read_input_tokens", 0) > 0,
+            latency_ms=latency_ms,
+        )
 
-    return parsed
+        return parsed
+    except anthropic.APIError:
+        return _regex_fallback_parse(text)
 
 
 def _regex_fallback_parse(text: str) -> dict:
@@ -248,7 +253,11 @@ def parse_menu_intake(self, intake_id: int) -> dict:
         if input_type == "pdf":
             if not raw_content_url:
                 raise ValueError("PDF intake missing raw_content_url")
-            pdf_bytes = httpx.get(raw_content_url, timeout=30).content
+            parsed_url = urlparse(raw_content_url)
+            if parsed_url.scheme == "file":
+                pdf_bytes = Path(parsed_url.path).read_bytes()
+            else:
+                pdf_bytes = httpx.get(raw_content_url, timeout=30).content
             text = _extract_text_from_pdf(pdf_bytes)
             if not text.strip():
                 raise ValueError("PDF produced no extractable text")

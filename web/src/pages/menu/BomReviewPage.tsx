@@ -114,7 +114,25 @@ export default function BomReviewPage() {
           <div className="text-slate-400 text-sm">Loading BOM…</div>
         )}
 
-        {!isLoading && lines.length === 0 && (
+        {bom?.extraction_status === "failed" && lines.length === 0 && (
+          <div className="card mb-4 border-danger/30 bg-danger-lt">
+            <div className="font-semibold text-danger text-sm mb-1">
+              Extraction failed
+            </div>
+            <div className="text-xs text-slate-600 mb-3">
+              The AI extraction did not complete. Click Re-extract BOM to try again.
+            </div>
+            <button
+              onClick={() => triggerExtract.mutate()}
+              disabled={triggerExtract.isPending}
+              className="bg-primary-800 hover:bg-primary-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50"
+            >
+              Re-extract BOM
+            </button>
+          </div>
+        )}
+
+        {!isLoading && lines.length === 0 && bom?.extraction_status !== "failed" && (
           <EmptyState onExtract={() => triggerExtract.mutate()} />
         )}
 

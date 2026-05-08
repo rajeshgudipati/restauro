@@ -119,29 +119,32 @@ def _claude_bom_extract(items: list[dict]) -> list[dict]:
         ]
     })
 
-    started = datetime.now(UTC)
-    response = client.messages.create(
-        model=model,
-        max_tokens=4096,
-        system=[{"type": "text", "text": _BOM_SYSTEM,
-                  "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": user_content[:32000]}],
-    )
-    latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
+    try:
+        started = datetime.now(UTC)
+        response = client.messages.create(
+            model=model,
+            max_tokens=4096,
+            system=[{"type": "text", "text": _BOM_SYSTEM,
+                      "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user_content[:32000]}],
+        )
+        latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
 
-    raw = response.content[0].text.strip()
-    raw = re.sub(r"^```(?:json)?\s*", "", raw)
-    raw = re.sub(r"\s*```$", "", raw)
-    result = json.loads(raw)
+        raw = response.content[0].text.strip()
+        raw = re.sub(r"^```(?:json)?\s*", "", raw)
+        raw = re.sub(r"\s*```$", "", raw)
+        result = json.loads(raw)
 
-    _log_extraction(
-        model=model,
-        prompt_tokens=response.usage.input_tokens,
-        completion_tokens=response.usage.output_tokens,
-        cache_hit=getattr(response.usage, "cache_read_input_tokens", 0) > 0,
-        latency_ms=latency_ms,
-    )
-    return result["items"]
+        _log_extraction(
+            model=model,
+            prompt_tokens=response.usage.input_tokens,
+            completion_tokens=response.usage.output_tokens,
+            cache_hit=getattr(response.usage, "cache_read_input_tokens", 0) > 0,
+            latency_ms=latency_ms,
+        )
+        return result["items"]
+    except anthropic.APIError:
+        return _local_bom_extract(items)
 
 
 def _log_extraction(

@@ -68,6 +68,7 @@ services:
       - "18001:8000"
     volumes:
       - ./backend/src:/app/src
+      - restauro_uploads:/tmp/restauro_uploads
 
   # ── Celery worker ────────────────────────────────────────────────────────────
   celery:
@@ -85,6 +86,7 @@ services:
     volumes:
       # Mount source so edits are reflected without rebuilding
       - ./backend/src:/app/src
+      - restauro_uploads:/tmp/restauro_uploads
 
   # ── pgAdmin (optional) ───────────────────────────────────────────────────────
   # Start with: docker compose --profile tools up -d
@@ -103,3 +105,4 @@ services:
 volumes:
   postgres_data:
   odoo_data:
+  restauro_uploads:

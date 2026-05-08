@@ -5,6 +5,7 @@ import re
 import textwrap
 from datetime import UTC, datetime
 
+import anthropic
 import psycopg2
 
 from restauro_api.celery_app import app
@@ -112,8 +113,6 @@ def _local_validate(parsed_json: str) -> tuple[int, list[dict]]:
 
 def _claude_validate(parsed_json: str) -> tuple[int, list[dict]]:
     """Validate via Claude API with prompt caching on the rubric."""
-    import anthropic
-
     api_key = os.getenv("ANTHROPIC_API_KEY", "")
     if not api_key:
         return _local_validate(parsed_json)
@@ -122,35 +121,38 @@ def _claude_validate(parsed_json: str) -> tuple[int, list[dict]]:
     client = anthropic.Anthropic(api_key=api_key)
     started = datetime.now(UTC)
 
-    response = client.messages.create(
-        model=model,
-        max_tokens=2048,
-        system=[
-            {
-                "type": "text",
-                "text": _VALIDATION_SYSTEM,
-                "cache_control": {"type": "ephemeral"},
-            }
-        ],
-        messages=[{"role": "user", "content": parsed_json[:16000]}],
-    )
-    latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
+    try:
+        response = client.messages.create(
+            model=model,
+            max_tokens=2048,
+            system=[
+                {
+                    "type": "text",
+                    "text": _VALIDATION_SYSTEM,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            messages=[{"role": "user", "content": parsed_json[:16000]}],
+        )
+        latency_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
 
-    raw = response.content[0].text.strip()
-    raw = re.sub(r"^```(?:json)?\s*", "", raw)
-    raw = re.sub(r"\s*```$", "", raw)
-    result = json.loads(raw)
+        raw = response.content[0].text.strip()
+        raw = re.sub(r"^```(?:json)?\s*", "", raw)
+        raw = re.sub(r"\s*```$", "", raw)
+        result = json.loads(raw)
 
-    _log_ai_call(
-        agent_name="MenuValidatorAgent",
-        model=model,
-        prompt_tokens=response.usage.input_tokens,
-        completion_tokens=response.usage.output_tokens,
-        cache_hit=getattr(response.usage, "cache_read_input_tokens", 0) > 0,
-        latency_ms=latency_ms,
-    )
+        _log_ai_call(
+            agent_name="MenuValidatorAgent",
+            model=model,
+            prompt_tokens=response.usage.input_tokens,
+            completion_tokens=response.usage.output_tokens,
+            cache_hit=getattr(response.usage, "cache_read_input_tokens", 0) > 0,
+            latency_ms=latency_ms,
+        )
 
-    return result["score"], result["flags"]
+        return result["score"], result["flags"]
+    except anthropic.APIError:
+        return _local_validate(parsed_json)
 
 
 def _log_ai_call(
