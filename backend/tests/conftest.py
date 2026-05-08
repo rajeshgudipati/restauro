@@ -673,6 +673,188 @@ def bootstrap_tables():
         ]:
             cur.execute(stmt)
 
+        # ── Build 9 tables ───────────────────────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_journal_entry_batch (
+                id                  SERIAL PRIMARY KEY,
+                restaurant_id       INTEGER NOT NULL,
+                batch_date          DATE NOT NULL,
+                order_ids_json      TEXT DEFAULT '[]',
+                odoo_move_ids_json  TEXT DEFAULT '[]',
+                status              VARCHAR DEFAULT 'draft',
+                cash_total          NUMERIC(12,2) DEFAULT 0,
+                card_total          NUMERIC(12,2) DEFAULT 0,
+                tax_total           NUMERIC(12,2) DEFAULT 0,
+                gross_total         NUMERIC(12,2) DEFAULT 0,
+                posted_at           TIMESTAMP WITH TIME ZONE,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE,
+                UNIQUE (restaurant_id, batch_date)
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_cogs_variance_snapshot (
+                id                  SERIAL PRIMARY KEY,
+                restaurant_id       INTEGER NOT NULL,
+                week_start          DATE NOT NULL,
+                product_id          INTEGER,
+                ingredient_name     VARCHAR NOT NULL,
+                theoretical_cost    NUMERIC(12,4) DEFAULT 0,
+                actual_cost         NUMERIC(12,4) DEFAULT 0,
+                variance_pct        NUMERIC(8,2) DEFAULT 0,
+                flagged             BOOLEAN DEFAULT FALSE,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE,
+                UNIQUE (restaurant_id, week_start, ingredient_name)
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_financial_obligation (
+                id                  SERIAL PRIMARY KEY,
+                restaurant_id       INTEGER NOT NULL,
+                obligation_type     VARCHAR NOT NULL DEFAULT 'rent',
+                counterparty        VARCHAR NOT NULL,
+                amount              NUMERIC(12,2) NOT NULL,
+                frequency           VARCHAR NOT NULL DEFAULT 'monthly',
+                due_day             INTEGER DEFAULT 1,
+                start_date          DATE,
+                end_date            DATE,
+                escalation_pct      NUMERIC(6,2) DEFAULT 0,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        # ── Build 10 tables ───────────────────────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_staff (
+                id              SERIAL PRIMARY KEY,
+                restaurant_id   INTEGER NOT NULL,
+                name            VARCHAR NOT NULL,
+                role            VARCHAR NOT NULL DEFAULT 'server',
+                hourly_rate     NUMERIC(8,2) DEFAULT 15.00,
+                pin             VARCHAR(10) NOT NULL,
+                email           VARCHAR,
+                is_active       BOOLEAN DEFAULT TRUE,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE,
+                UNIQUE (restaurant_id, pin)
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_timesheet_entry (
+                id              SERIAL PRIMARY KEY,
+                staff_id        INTEGER NOT NULL,
+                restaurant_id   INTEGER NOT NULL,
+                clock_in        TIMESTAMP WITH TIME ZONE NOT NULL,
+                clock_out       TIMESTAMP WITH TIME ZONE,
+                break_start_at  TIMESTAMP WITH TIME ZONE,
+                break_minutes   INTEGER DEFAULT 0,
+                total_hours     NUMERIC(6,2),
+                week_start      DATE NOT NULL,
+                approved_by     INTEGER,
+                locked_at       TIMESTAMP WITH TIME ZONE,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_tip_distribution (
+                id                  SERIAL PRIMARY KEY,
+                staff_id            INTEGER NOT NULL,
+                shift_id            INTEGER NOT NULL,
+                restaurant_id       INTEGER NOT NULL,
+                gross_tips          NUMERIC(10,2) DEFAULT 0,
+                distributed_tips    NUMERIC(10,2) DEFAULT 0,
+                pool_method         VARCHAR DEFAULT 'keep',
+                calculated_at       TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                override_by         INTEGER,
+                override_reason     VARCHAR,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_vendor_invoice (
+                id                      SERIAL PRIMARY KEY,
+                restaurant_id           INTEGER NOT NULL,
+                source                  VARCHAR NOT NULL DEFAULT 'upload',
+                raw_file_url            VARCHAR,
+                invoice_number          VARCHAR,
+                vendor_name             VARCHAR,
+                invoice_date            DATE,
+                due_date                DATE,
+                grand_total             NUMERIC(12,2) DEFAULT 0,
+                extraction_method       VARCHAR DEFAULT 'pending',
+                extraction_json         TEXT,
+                confidence              NUMERIC(4,3) DEFAULT 0,
+                po_match_id             INTEGER,
+                approval_status         VARCHAR DEFAULT 'pending_extraction',
+                manager_approved_by     INTEGER,
+                manager_approved_at     TIMESTAMP WITH TIME ZONE,
+                owner_approved_by       INTEGER,
+                owner_approved_at       TIMESTAMP WITH TIME ZONE,
+                odoo_move_id            INTEGER,
+                create_uid              INTEGER,
+                create_date             TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid               INTEGER,
+                write_date              TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_invoice_line_extraction (
+                id                  SERIAL PRIMARY KEY,
+                vendor_invoice_id   INTEGER NOT NULL,
+                description         VARCHAR NOT NULL,
+                qty                 NUMERIC(12,4) DEFAULT 1,
+                unit_price          NUMERIC(12,4) DEFAULT 0,
+                total               NUMERIC(12,2) DEFAULT 0,
+                matched_po_line_id  INTEGER,
+                discrepancy_flag    BOOLEAN DEFAULT FALSE,
+                discrepancy_pct     NUMERIC(8,2) DEFAULT 0,
+                create_uid          INTEGER,
+                create_date         TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid           INTEGER,
+                write_date          TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_payroll_run (
+                id              SERIAL PRIMARY KEY,
+                restaurant_id   INTEGER NOT NULL,
+                period_start    DATE NOT NULL,
+                period_end      DATE NOT NULL,
+                gusto_run_id    VARCHAR,
+                status          VARCHAR NOT NULL DEFAULT 'draft',
+                total_gross     NUMERIC(12,2) DEFAULT 0,
+                total_tips      NUMERIC(12,2) DEFAULT 0,
+                submitted_at    TIMESTAMP WITH TIME ZONE,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
         # ── Build 8 column additions ──────────────────────────────────────────
         for stmt in [
             "ALTER TABLE restauro_order ADD COLUMN IF NOT EXISTS device_id"

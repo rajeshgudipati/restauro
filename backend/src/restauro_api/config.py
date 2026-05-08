@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     comp_threshold: float = 20.0
     manager_comp_pin: str = "1234"
 
+    # Build 10 — invoice + payroll
+    invoice_owner_threshold: float = 500.0  # invoices above this need owner approval
+    gusto_api_key: str = ""
+
     model_config = {"env_file": ".env", "extra": "ignore"}
 
 

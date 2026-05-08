@@ -52,6 +52,33 @@ const OWNER_NAV: NavSection[] = [
       { icon: "💵", label: "Shift", to: "/pos/shift" },
     ],
   },
+  {
+    title: "Finance",
+    items: [
+      { icon: "📈", label: "Today", to: "/finance/dashboard" },
+      { icon: "📊", label: "P&L", to: "/finance/pnl" },
+      { icon: "💧", label: "Cash Flow", to: "/finance/cash-flow" },
+      { icon: "🔍", label: "COGS Variance", to: "/finance/cogs-variance" },
+    ],
+  },
+  {
+    title: "Staff",
+    items: [
+      { icon: "🕐", label: "Timesheets", to: "/staff/timesheets" },
+    ],
+  },
+  {
+    title: "Invoices",
+    items: [
+      { icon: "📬", label: "Invoice Inbox", to: "/invoices" },
+    ],
+  },
+  {
+    title: "Payroll",
+    items: [
+      { icon: "💸", label: "Run Payroll", to: "/payroll" },
+    ],
+  },
 ];
 
 const CHEF_NAV: NavSection[] = [

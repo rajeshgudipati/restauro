@@ -19,6 +19,14 @@ import OrderEntryPage from "./pages/pos/OrderEntryPage";
 import KitchenDisplayPage from "./pages/pos/KitchenDisplayPage";
 import ShiftPage from "./pages/pos/ShiftPage";
 import ShiftReportPage from "./pages/pos/ShiftReportPage";
+import FinanceDashboardPage from "./pages/finance/FinanceDashboardPage";
+import PnlPage from "./pages/finance/PnlPage";
+import CashFlowPage from "./pages/finance/CashFlowPage";
+import CogsVariancePage from "./pages/finance/CogsVariancePage";
+import TimesheetPage from "./pages/staff/TimesheetPage";
+import InvoiceInboxPage from "./pages/invoices/InvoiceInboxPage";
+import InvoiceDetailPage from "./pages/invoices/InvoiceDetailPage";
+import PayrollPage from "./pages/payroll/PayrollPage";
 
 export default function App() {
   return (
@@ -51,6 +59,14 @@ export default function App() {
             <Route path="/pos/kitchen" element={<KitchenDisplayPage />} />
             <Route path="/pos/shift" element={<ShiftPage />} />
             <Route path="/pos/shifts/:shiftId/report" element={<ShiftReportPage />} />
+            <Route path="/finance/dashboard" element={<FinanceDashboardPage />} />
+            <Route path="/finance/pnl" element={<PnlPage />} />
+            <Route path="/finance/cash-flow" element={<CashFlowPage />} />
+            <Route path="/finance/cogs-variance" element={<CogsVariancePage />} />
+            <Route path="/staff/timesheets" element={<TimesheetPage />} />
+            <Route path="/invoices" element={<InvoiceInboxPage />} />
+            <Route path="/invoices/:invoiceId" element={<InvoiceDetailPage />} />
+            <Route path="/payroll" element={<PayrollPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
