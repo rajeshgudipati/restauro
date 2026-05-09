@@ -18,6 +18,7 @@ const OWNER_NAV: NavSection[] = [
     title: "Overview",
     items: [
       { icon: "📊", label: "Dashboard", to: "/dashboard" },
+      { icon: "🏗️", label: "Add Location", to: "/onboarding" },
     ],
   },
   {

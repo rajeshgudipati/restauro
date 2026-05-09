@@ -939,4 +939,68 @@ def bootstrap_tables():
         ]:
             cur.execute(stmt)
 
+        # ── Build 12 — onboarding engine ─────────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_chain (
+                id          SERIAL PRIMARY KEY,
+                name        VARCHAR NOT NULL,
+                chain_slug  VARCHAR NOT NULL UNIQUE,
+                plan        VARCHAR DEFAULT 'starter',
+                active      BOOLEAN DEFAULT TRUE,
+                create_uid  INTEGER,
+                create_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid   INTEGER,
+                write_date  TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_meal_period (
+                id                   SERIAL PRIMARY KEY,
+                restaurant_id        INTEGER NOT NULL,
+                name                 VARCHAR NOT NULL,
+                start_time           NUMERIC(6,3) DEFAULT 0,
+                end_time             NUMERIC(6,3) DEFAULT 0,
+                avg_covers_weekday   INTEGER DEFAULT 0,
+                avg_covers_weekend   INTEGER DEFAULT 0,
+                service_style        VARCHAR DEFAULT 'plated',
+                is_active            BOOLEAN DEFAULT TRUE,
+                create_uid           INTEGER,
+                create_date          TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid            INTEGER,
+                write_date           TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_serviceware_requirement (
+                id                   SERIAL PRIMARY KEY,
+                restaurant_id        INTEGER NOT NULL,
+                item_name            VARCHAR NOT NULL,
+                item_category        VARCHAR NOT NULL,
+                is_reusable          BOOLEAN DEFAULT TRUE,
+                quantity_recommended INTEGER DEFAULT 0,
+                quantity_minimum     INTEGER DEFAULT 0,
+                par_level            INTEGER DEFAULT 0,
+                unit                 VARCHAR DEFAULT 'units',
+                calculation_basis    TEXT,
+                confirmed            BOOLEAN DEFAULT FALSE,
+                confirmed_at         TIMESTAMP WITH TIME ZONE,
+                confirmed_by         INTEGER,
+                create_uid           INTEGER,
+                create_date          TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid            INTEGER,
+                write_date           TIMESTAMP WITH TIME ZONE
+            )
+        """)
+
+        # Chain + onboarding columns on restauro_restaurant
+        for stmt in [
+            "ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS chain_id INTEGER",
+            "ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS cuisine_type VARCHAR",
+            "ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS onboarding_status"
+            "   VARCHAR DEFAULT 'draft'",
+        ]:
+            cur.execute(stmt)
+
     conn.close()

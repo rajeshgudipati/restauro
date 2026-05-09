@@ -63,6 +63,27 @@
               sequence="20"
               groups="restauro_core.group_restauro_manager"/>
 
+    <menuitem id="menu_restauro_chains"
+              name="Chains"
+              parent="menu_restauro_configuration"
+              action="action_restauro_chain"
+              sequence="5"
+              groups="restauro_core.group_restauro_owner"/>
+
+    <menuitem id="menu_restauro_meal_periods"
+              name="Meal Periods"
+              parent="menu_restauro_configuration"
+              action="action_restauro_meal_period"
+              sequence="15"
+              groups="restauro_core.group_restauro_manager"/>
+
+    <menuitem id="menu_restauro_serviceware"
+              name="Serviceware Requirements"
+              parent="menu_restauro_configuration"
+              action="action_restauro_serviceware"
+              sequence="25"
+              groups="restauro_core.group_restauro_manager"/>
+
     <!-- ── Monitoring ────────────────────────────────────────────────────────── -->
     <menuitem id="menu_restauro_monitoring"
               name="Monitoring"

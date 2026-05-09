@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ── Chain list view ────────────────────────────────────────────────── -->
+    <record id="view_restauro_chain_list" model="ir.ui.view">
+        <field name="name">restauro.chain.list</field>
+        <field name="model">restauro.chain</field>
+        <field name="arch" type="xml">
+            <list string="Chains">
+                <field name="name"/>
+                <field name="chain_slug"/>
+                <field name="plan"/>
+                <field name="restaurant_count"/>
+                <field name="active" widget="toggle_button"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ── Chain form view ────────────────────────────────────────────────── -->
+    <record id="view_restauro_chain_form" model="ir.ui.view">
+        <field name="name">restauro.chain.form</field>
+        <field name="model">restauro.chain</field>
+        <field name="arch" type="xml">
+            <form string="Chain">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Chain Name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="chain_slug"/>
+                            <field name="plan"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="country_id"/>
+                            <field name="currency_id"/>
+                            <field name="restaurant_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Restaurants">
+                            <field name="restaurant_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="restaurant_slug"/>
+                                    <field name="seating_capacity"/>
+                                    <field name="onboarding_status"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- ── Chain action ───────────────────────────────────────────────────── -->
+    <record id="action_restauro_chain" model="ir.actions.act_window">
+        <field name="name">Chains</field>
+        <field name="res_model">restauro.chain</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ── Meal Period list view ──────────────────────────────────────────── -->
+    <record id="view_restauro_meal_period_list" model="ir.ui.view">
+        <field name="name">restauro.meal_period.list</field>
+        <field name="model">restauro.meal_period</field>
+        <field name="arch" type="xml">
+            <list string="Meal Periods">
+                <field name="restaurant_id"/>
+                <field name="name"/>
+                <field name="start_time"/>
+                <field name="end_time"/>
+                <field name="avg_covers_weekday"/>
+                <field name="avg_covers_weekend"/>
+                <field name="service_style"/>
+                <field name="is_active" widget="toggle_button"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ── Meal Period form view ──────────────────────────────────────────── -->
+    <record id="view_restauro_meal_period_form" model="ir.ui.view">
+        <field name="name">restauro.meal_period.form</field>
+        <field name="model">restauro.meal_period</field>
+        <field name="arch" type="xml">
+            <form string="Meal Period">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="restaurant_id"/>
+                            <field name="name"/>
+                            <field name="service_style"/>
+                            <field name="is_active"/>
+                        </group>
+                        <group>
+                            <field name="start_time" widget="float_time"/>
+                            <field name="end_time" widget="float_time"/>
+                            <field name="avg_covers_weekday"/>
+                            <field name="avg_covers_weekend"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ── Meal Period action ─────────────────────────────────────────────── -->
+    <record id="action_restauro_meal_period" model="ir.actions.act_window">
+        <field name="name">Meal Periods</field>
+        <field name="res_model">restauro.meal_period</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ── Serviceware Requirement list view ─────────────────────────────── -->
+    <record id="view_restauro_serviceware_list" model="ir.ui.view">
+        <field name="name">restauro.serviceware_requirement.list</field>
+        <field name="model">restauro.serviceware_requirement</field>
+        <field name="arch" type="xml">
+            <list string="Serviceware Requirements">
+                <field name="restaurant_id"/>
+                <field name="item_category"/>
+                <field name="item_name"/>
+                <field name="quantity_recommended"/>
+                <field name="quantity_minimum"/>
+                <field name="par_level"/>
+                <field name="unit"/>
+                <field name="confirmed" widget="toggle_button"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ── Serviceware Requirement action ────────────────────────────────── -->
+    <record id="action_restauro_serviceware" model="ir.actions.act_window">
+        <field name="name">Serviceware Requirements</field>
+        <field name="res_model">restauro.serviceware_requirement</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

@@ -32,6 +32,7 @@ import PayrollPage from "./pages/payroll/PayrollPage";
 import VendorPaymentsPage from "./pages/payments/VendorPaymentsPage";
 import TaxCalendarPage from "./pages/tax/TaxCalendarPage";
 import TaxRemittancePage from "./pages/tax/TaxRemittancePage";
+import OnboardingWizard from "./pages/onboarding/OnboardingWizard";
 
 const oshConfig = {
   content: restauroHelp,
@@ -82,6 +83,7 @@ export default function App() {
               <Route path="/payments/vendor" element={<VendorPaymentsPage />} />
               <Route path="/tax/calendar" element={<TaxCalendarPage />} />
               <Route path="/tax/remittance" element={<TaxRemittancePage />} />
+              <Route path="/onboarding" element={<OnboardingWizard />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

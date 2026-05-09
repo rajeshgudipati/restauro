@@ -15,6 +15,7 @@
         'views/restauro_menu_views.xml',
         'views/res_partner_views.xml',
         'views/product_template_views.xml',
+        'views/restauro_chain_views.xml',
         'views/menus.xml',
         'data/supply_ratio_data.xml',
     ],

@@ -11,6 +11,7 @@ from restauro_api.routers import (
     inventory,
     invoices,
     menu,
+    onboarding,
     payments,
     payroll,
     pos,
@@ -60,3 +61,4 @@ app.include_router(public_menu.router)
 app.include_router(bank.router)
 app.include_router(vendor_payments.router)
 app.include_router(tax.router)
+app.include_router(onboarding.router)

@@ -43,8 +43,49 @@ class RestauroRestaurant(models.Model):
     seating_capacity = fields.Integer(string="Seating Capacity")
     active = fields.Boolean(default=True)
 
+    chain_id = fields.Many2one(
+        "restauro.chain",
+        string="Chain",
+        ondelete="set null",
+        index=True,
+    )
+    cuisine_type = fields.Selection(
+        [
+            ("american", "American"),
+            ("italian", "Italian"),
+            ("mexican", "Mexican"),
+            ("asian", "Asian"),
+            ("mediterranean", "Mediterranean"),
+            ("french", "French"),
+            ("indian", "Indian"),
+            ("seafood", "Seafood"),
+            ("steakhouse", "Steakhouse"),
+            ("cafe", "Café / Bakery"),
+            ("bar", "Bar / Gastropub"),
+            ("pizza", "Pizza"),
+            ("other", "Other"),
+        ],
+        string="Cuisine Type",
+    )
+    onboarding_status = fields.Selection(
+        [
+            ("draft", "Draft"),
+            ("meal_periods", "Meal Periods Set"),
+            ("serviceware", "Serviceware Reviewed"),
+            ("complete", "Complete"),
+        ],
+        default="draft",
+        string="Onboarding Status",
+        tracking=True,
+    )
     supply_ratio_ids = fields.One2many(
         "restauro.supply_ratio", "restaurant_id", string="Supply Ratios"
+    )
+    meal_period_ids = fields.One2many(
+        "restauro.meal_period", "restaurant_id", string="Meal Periods"
+    )
+    serviceware_requirement_ids = fields.One2many(
+        "restauro.serviceware_requirement", "restaurant_id", string="Serviceware Requirements"
     )
 
     @api.model

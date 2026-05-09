@@ -44,3 +44,7 @@ from . import restauro_payment_schedule
 from . import restauro_bank_account
 from . import restauro_product_tax_code
 from . import restauro_tax_remittance
+# Build 12 — onboarding engine
+from . import restauro_chain
+from . import restauro_meal_period
+from . import restauro_serviceware_requirement
