@@ -939,6 +939,34 @@ def bootstrap_tables():
         ]:
             cur.execute(stmt)
 
+        # ── Build 13 — signup + tenant model ─────────────────────────────────
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_user (
+                id             SERIAL PRIMARY KEY,
+                chain_id       INTEGER,
+                restaurant_id  INTEGER,
+                email          VARCHAR NOT NULL,
+                name           VARCHAR NOT NULL,
+                password_hash  VARCHAR NOT NULL,
+                role           VARCHAR NOT NULL DEFAULT 'owner',
+                is_active      BOOLEAN DEFAULT TRUE,
+                created_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                UNIQUE (email)
+            )
+        """)
+
+        # Chain column additions (plan rename, new fields)
+        for stmt in [
+            "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS subdomain VARCHAR",
+            "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS industry_category VARCHAR",
+            "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS logo_url VARCHAR",
+            "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS trial_ends_at"
+            "   TIMESTAMP WITH TIME ZONE",
+            # rename growth → pro in existing data
+            "UPDATE restauro_chain SET plan = 'pro' WHERE plan = 'growth'",
+        ]:
+            cur.execute(stmt)
+
         # ── Build 12 — onboarding engine ─────────────────────────────────────
         cur.execute("""
             CREATE TABLE IF NOT EXISTS restauro_chain (

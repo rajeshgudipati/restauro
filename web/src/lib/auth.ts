@@ -7,6 +7,8 @@ export interface TokenPayload {
   name: string;
   role: string;
   exp: number;
+  chain_id?: number;
+  restaurant_id?: number;
 }
 
 export function getAccessToken(): string | null {

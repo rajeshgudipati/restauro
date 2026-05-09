@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+import psycopg2
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
@@ -55,11 +56,62 @@ def decode_token(token: str, settings: Settings) -> dict:
         ) from exc
 
 
+def _check_local_user(login_email: str, password: str, settings: Settings) -> dict | None:
+    """
+    Check restauro_user table (self-signup accounts) before falling back to Odoo.
+    Returns token payload dict if matched, None otherwise.
+    """
+    from restauro_api.routers.signup import verify_password  # avoid circular at module level
+
+    try:
+        conn = psycopg2.connect(settings.database_url)
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT to_regclass('public.restauro_user')")
+                if cur.fetchone()[0] is None:
+                    return None
+                cur.execute(
+                    """SELECT id, name, role, password_hash, chain_id, restaurant_id
+                       FROM restauro_user
+                       WHERE email = %s AND is_active = TRUE""",
+                    (login_email,),
+                )
+                row = cur.fetchone()
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+    if not row:
+        return None
+
+    uid, name, role, pw_hash, chain_id, restaurant_id = row
+    if not verify_password(password, pw_hash):
+        return None
+
+    payload: dict = {
+        "sub": login_email,
+        "user_id": uid,
+        "name": name,
+        "role": role,
+    }
+    if chain_id:
+        payload["chain_id"] = chain_id
+    if restaurant_id:
+        payload["restaurant_id"] = restaurant_id
+    return payload
+
+
 def login(login: str, password: str, settings: Settings) -> dict:
     """
-    Authenticate against Odoo and return a token payload dict.
+    Authenticate and return a token payload dict.
+    Checks restauro_user (self-signup) first, then falls back to Odoo.
     Raises HTTPException on failure.
     """
+    local = _check_local_user(login, password, settings)
+    if local:
+        return local
+
     client = OdooClient(settings)
     uid = client.authenticate(login, password)
     if not uid:
@@ -71,7 +123,6 @@ def login(login: str, password: str, settings: Settings) -> dict:
     groups = client.get_user_groups(uid, password)
     role = _resolve_role(groups)
 
-    # Fetch user name
     users = client.search_read(
         uid, password, "res.users", [("id", "=", uid)], ["name"], limit=1
     )

@@ -33,6 +33,7 @@ import VendorPaymentsPage from "./pages/payments/VendorPaymentsPage";
 import TaxCalendarPage from "./pages/tax/TaxCalendarPage";
 import TaxRemittancePage from "./pages/tax/TaxRemittancePage";
 import OnboardingWizard from "./pages/onboarding/OnboardingWizard";
+import SignupPage from "./pages/SignupPage";
 
 const oshConfig = {
   content: restauroHelp,
@@ -47,6 +48,7 @@ export default function App() {
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />

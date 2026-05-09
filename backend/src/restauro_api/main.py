@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from restauro_api.routers import (
     auth,
     bank,
+    signup,
     bom,
     calendar,
     finance,
@@ -62,3 +63,4 @@ app.include_router(bank.router)
 app.include_router(vendor_payments.router)
 app.include_router(tax.router)
 app.include_router(onboarding.router)
+app.include_router(signup.router)

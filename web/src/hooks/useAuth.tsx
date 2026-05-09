@@ -40,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             login: payload.sub,
             name: payload.name,
             role: payload.role,
+            chain_id: payload.chain_id,
+            restaurant_id: payload.restaurant_id,
           },
           isLoading: false,
         });
@@ -57,12 +59,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     storeTokens(resp.data.access_token, resp.data.refresh_token);
     const payload = decodePayload(resp.data.access_token);
     if (!payload) throw new Error("Invalid token received");
+    if (resp.data.restaurant_id) {
+      localStorage.setItem("restauro_restaurant_id", String(resp.data.restaurant_id));
+    }
     setState({
       user: {
         user_id: payload.user_id,
         login: payload.sub,
         name: payload.name,
         role: payload.role,
+        chain_id: payload.chain_id,
+        restaurant_id: payload.restaurant_id,
       },
       isLoading: false,
     });

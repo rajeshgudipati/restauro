@@ -3,12 +3,18 @@ export interface UserInfo {
   login: string;
   name: string;
   role: string;
+  chain_id?: number;
+  restaurant_id?: number;
 }
 
 export interface LoginResponse {
   access_token: string;
   refresh_token: string;
   token_type: string;
+  chain_id?: number;
+  restaurant_id?: number;
+  chain_slug?: string;
+  plan?: string;
 }
 
 export interface IntakeSubmitResponse {

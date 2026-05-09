@@ -27,12 +27,32 @@ class RestauroChain(models.Model):
     plan = fields.Selection(
         [
             ("starter", "Starter"),
-            ("growth", "Growth"),
+            ("pro", "Pro"),
             ("enterprise", "Enterprise"),
         ],
         default="starter",
         string="Plan",
     )
+    subdomain = fields.Char(
+        string="Subdomain",
+        help="Public URL: {subdomain}.restauro.app",
+    )
+    industry_category = fields.Selection(
+        [
+            ("fast_casual", "Fast Casual"),
+            ("fine_dining", "Fine Dining"),
+            ("qsr", "QSR / Quick Service"),
+            ("bar_grill", "Bar & Grill"),
+            ("cafe", "Café / Bakery"),
+            ("pizza", "Pizza"),
+            ("casual_dining", "Casual Dining"),
+            ("food_truck", "Food Truck"),
+            ("other", "Other"),
+        ],
+        string="Industry Category",
+    )
+    logo_url = fields.Char(string="Logo URL")
+    trial_ends_at = fields.Datetime(string="Trial Ends At")
     active = fields.Boolean(default=True)
 
     restaurant_ids = fields.One2many(
