@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth";
+import { api } from "../../lib/api";
+import { useRestaurantId } from "../../hooks/useRestaurantId";
 
 interface RemittanceReport {
   id: number;
@@ -14,29 +15,23 @@ interface RemittanceReport {
 }
 
 export default function TaxRemittancePage() {
-  const { user, token } = useAuth();
+  const rid = useRestaurantId();
   const navigate = useNavigate();
   const [reports, setReports] = useState<RemittanceReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [filing, setFiling] = useState<number | null>(null);
 
-  const API = import.meta.env.VITE_API_URL ?? "http://localhost:18001";
-  const rid = user?.restaurant_id ?? 1;
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-
   useEffect(() => {
-    fetch(`${API}/api/tax/remittance-report?restaurant_id=${rid}`, { headers })
-      .then((r) => r.json())
-      .then((d) => setReports(d.reports ?? []))
+    if (!rid) return;
+    api
+      .get<{ reports: RemittanceReport[] }>(`/api/tax/remittance-report?restaurant_id=${rid}`)
+      .then((r) => setReports(r.data.reports ?? []))
       .finally(() => setLoading(false));
   }, [rid]);
 
   const markFiled = async (id: number) => {
     setFiling(id);
-    await fetch(`${API}/api/tax/remittance/${id}/mark-filed?restaurant_id=${rid}`, {
-      method: "POST",
-      headers,
-    });
+    await api.post(`/api/tax/remittance/${id}/mark-filed?restaurant_id=${rid}`);
     setReports((prev) =>
       prev.map((r) =>
         r.id === id ? { ...r, status: "filed", filed_at: new Date().toISOString() } : r,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { OshButton, OshPanel } from "@restauro/osh";
 import Sidebar from "./Sidebar";
 
 interface TopBarProps {
@@ -47,6 +48,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* On Screen Help — floating button + slide-over panel */}
+      <OshButton />
+      <OshPanel />
     </div>
   );
 }

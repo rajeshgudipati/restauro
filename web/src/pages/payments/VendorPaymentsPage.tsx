@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth";
+import { api } from "../../lib/api";
+import { useRestaurantId } from "../../hooks/useRestaurantId";
 
 interface Payment {
   id: number;
@@ -15,29 +16,23 @@ interface Payment {
 }
 
 export default function VendorPaymentsPage() {
-  const { user, token } = useAuth();
+  const rid = useRestaurantId();
   const navigate = useNavigate();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState<number | null>(null);
 
-  const API = import.meta.env.VITE_API_URL ?? "http://localhost:18001";
-  const rid = user?.restaurant_id ?? 1;
-  const headers = { Authorization: `Bearer ${token}` };
-
   useEffect(() => {
-    fetch(`${API}/api/payments/upcoming?restaurant_id=${rid}`, { headers })
-      .then((r) => r.json())
-      .then((d) => setPayments(d.payments ?? []))
+    if (!rid) return;
+    api
+      .get<{ payments: Payment[] }>(`/api/payments/upcoming?restaurant_id=${rid}`)
+      .then((r) => setPayments(r.data.payments ?? []))
       .finally(() => setLoading(false));
   }, [rid]);
 
   const cancelPayment = async (id: number) => {
     setCancelling(id);
-    await fetch(`${API}/api/payments/${id}?restaurant_id=${rid}`, {
-      method: "DELETE",
-      headers,
-    });
+    await api.delete(`/api/payments/${id}?restaurant_id=${rid}`);
     setPayments((prev) => prev.filter((p) => p.id !== id));
     setCancelling(null);
   };

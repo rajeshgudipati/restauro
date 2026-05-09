@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth";
+import { api } from "../../lib/api";
+import { useRestaurantId } from "../../hooks/useRestaurantId";
 
 interface Deadline {
   id?: number;
@@ -13,19 +14,16 @@ interface Deadline {
 }
 
 export default function TaxCalendarPage() {
-  const { user, token } = useAuth();
+  const rid = useRestaurantId();
   const navigate = useNavigate();
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const API = import.meta.env.VITE_API_URL ?? "http://localhost:18001";
-  const rid = user?.restaurant_id ?? 1;
-  const headers = { Authorization: `Bearer ${token}` };
-
   useEffect(() => {
-    fetch(`${API}/api/tax/calendar?restaurant_id=${rid}`, { headers })
-      .then((r) => r.json())
-      .then((d) => setDeadlines(d.deadlines ?? []))
+    if (!rid) return;
+    api
+      .get<{ deadlines: Deadline[] }>(`/api/tax/calendar?restaurant_id=${rid}`)
+      .then((r) => setDeadlines(r.data.deadlines ?? []))
       .finally(() => setLoading(false));
   }, [rid]);
 
