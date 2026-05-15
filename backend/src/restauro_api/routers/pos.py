@@ -924,10 +924,12 @@ def void_item(
                 """
                 INSERT INTO restauro_audit_log
                     (user_id, action, target_model, target_id, reason,
-                     timestamp, create_uid, create_date, write_uid, write_date)
-                VALUES (%s,'void_item','restauro.order_item',%s,%s,%s,%s,%s,%s,%s)
+                     restaurant_id, timestamp,
+                     create_uid, create_date, write_uid, write_date)
+                VALUES (%s,'void_item','restauro.order_item',%s,%s,%s,%s,%s,%s,%s,%s)
                 """,
-                (uid, body.order_item_id, body.reason, now, uid, now, uid, now),
+                (uid, body.order_item_id, body.reason,
+                 restaurant_id, now, uid, now, uid, now),
             )
 
             tax_rate = _get_tax_rate(cur, restaurant_id)
@@ -1113,10 +1115,11 @@ def apply_discount(
                 """
                 INSERT INTO restauro_audit_log
                     (user_id, action, target_model, target_id, reason,
-                     timestamp, create_uid, create_date, write_uid, write_date)
-                VALUES (%s,'apply_discount','restauro.order',%s,%s,%s,%s,%s,%s,%s)
+                     restaurant_id, timestamp,
+                     create_uid, create_date, write_uid, write_date)
+                VALUES (%s,'apply_discount','restauro.order',%s,%s,%s,%s,%s,%s,%s,%s)
                 """,
-                (uid, order_id, body.reason, now, uid, now, uid, now),
+                (uid, order_id, body.reason, restaurant_id, now, uid, now, uid, now),
             )
             tax_rate = _get_tax_rate(cur, restaurant_id)
             _, _, total = _recalc_totals(cur, order_id, tax_rate)
@@ -1183,10 +1186,12 @@ def comp_item(
                 """
                 INSERT INTO restauro_audit_log
                     (user_id, action, target_model, target_id, reason,
-                     timestamp, create_uid, create_date, write_uid, write_date)
-                VALUES (%s,'comp_item','restauro.order_item',%s,%s,%s,%s,%s,%s,%s)
+                     restaurant_id, timestamp,
+                     create_uid, create_date, write_uid, write_date)
+                VALUES (%s,'comp_item','restauro.order_item',%s,%s,%s,%s,%s,%s,%s,%s)
                 """,
-                (uid, body.order_item_id, body.reason, now, uid, now, uid, now),
+                (uid, body.order_item_id, body.reason,
+                 restaurant_id, now, uid, now, uid, now),
             )
             tax_rate = _get_tax_rate(cur, restaurant_id)
             _, _, total = _recalc_totals(cur, order_id, tax_rate)

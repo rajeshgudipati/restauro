@@ -12,7 +12,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { storeTokens, decodePayload } from "../lib/auth";
+import { storeTokens, clearTokens, decodePayload } from "../lib/auth";
 
 // ── Plan data ─────────────────────────────────────────────────────────────────
 
@@ -285,10 +285,8 @@ function ChainDetailsStep({
             placeholder="e.g. WEHOP"
             onChange={(e) => {
               const v = e.target.value;
-              set("chain_name", v);
-              if (!data.chain_slug || data.chain_slug === slugify(data.chain_name)) {
-                set("chain_slug", slugify(v));
-              }
+              const autoSlug = !data.chain_slug || data.chain_slug === slugify(data.chain_name);
+              onChange({ ...data, chain_name: v, ...(autoSlug ? { chain_slug: slugify(v) } : {}) });
             }}
           />
         </Field>
@@ -419,11 +417,12 @@ function LocationStep({
           type="checkbox"
           checked={data.same_as_chain}
           onChange={(e) => {
-            set("same_as_chain", e.target.checked);
-            if (e.target.checked) {
-              set("location_name", chainName);
-              set("restaurant_slug", slugify(chainName));
-            }
+            const checked = e.target.checked;
+            onChange({
+              ...data,
+              same_as_chain: checked,
+              ...(checked ? { location_name: chainName, restaurant_slug: slugify(chainName) } : {}),
+            });
           }}
           className="w-4 h-4 rounded accent-blue-500"
         />
@@ -439,8 +438,8 @@ function LocationStep({
               value={data.location_name}
               placeholder="e.g. WEHOP Downtown"
               onChange={(e) => {
-                set("location_name", e.target.value);
-                set("restaurant_slug", slugify(e.target.value));
+                const v = e.target.value;
+                onChange({ ...data, location_name: v, restaurant_slug: slugify(v) });
               }}
             />
           </Field>
@@ -670,39 +669,32 @@ function CreateAccountStep({
 
 function DoneStep({ chainSlug, chainName }: { chainSlug: string; chainName: string }) {
   const navigate = useNavigate();
+
+  function handleSignIn() {
+    clearTokens();
+    navigate("/login");
+  }
+
   return (
     <div className="text-center space-y-6 py-4">
       <div className="text-5xl">🎉</div>
       <div>
-        <h2 className="text-2xl font-bold text-white mb-2">You're all set!</h2>
+        <h2 className="text-2xl font-bold text-white mb-2">Account created!</h2>
         <p className="text-white/60 text-sm">
-          <strong className="text-white">{chainName}</strong> is live on Restauro.
+          <strong className="text-white">{chainName}</strong> is ready on Restauro.
         </p>
         <p className="text-blue-300 text-sm mt-1 font-mono">{chainSlug}.restauro.app</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 max-w-xs mx-auto">
-        {[
-          { icon: "🍽️", label: "Upload menu", path: "/menu/intake" },
-          { icon: "🪑", label: "Set up tables", path: "/pos/floor-plan/editor" },
-          { icon: "💵", label: "Open a shift", path: "/pos/shift" },
-        ].map((s) => (
-          <button
-            key={s.path}
-            onClick={() => navigate(s.path)}
-            className="bg-white/10 border border-white/20 rounded-xl p-3 hover:bg-white/20 transition-colors"
-          >
-            <div className="text-2xl mb-1">{s.icon}</div>
-            <div className="text-xs text-white/70">{s.label}</div>
-          </button>
-        ))}
-      </div>
+      <p className="text-white/50 text-sm max-w-xs mx-auto">
+        Sign in with your new account to access your chain dashboard and start managing your restaurants.
+      </p>
 
       <button
-        onClick={() => navigate("/dashboard")}
+        onClick={handleSignIn}
         className="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold"
       >
-        Go to dashboard →
+        Sign in to your account →
       </button>
     </div>
   );

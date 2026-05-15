@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useRestaurantId } from "../../hooks/useRestaurantId";
 
@@ -16,7 +15,6 @@ interface RemittanceReport {
 
 export default function TaxRemittancePage() {
   const rid = useRestaurantId();
-  const navigate = useNavigate();
   const [reports, setReports] = useState<RemittanceReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [filing, setFiling] = useState<number | null>(null);
@@ -63,32 +61,28 @@ export default function TaxRemittancePage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate(-1)} className="text-gray-400 hover:text-white">
-          ←
-        </button>
-        <h1 className="text-2xl font-semibold text-white">Tax Remittance Reports</h1>
-      </div>
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">Tax Remittance Reports</h1>
+      <p className="text-sm text-slate-500 mb-6">Track collected tax and mark filings as complete.</p>
 
       {loading ? (
-        <p className="text-gray-400">Loading…</p>
+        <p className="text-slate-400 text-sm">Loading…</p>
       ) : reports.length === 0 ? (
-        <p className="text-gray-400">No remittance reports yet.</p>
+        <p className="text-slate-400 text-sm">No remittance reports yet.</p>
       ) : (
         <div className="space-y-3">
           {reports.map((r) => (
-            <div key={r.id} className="bg-surface rounded-lg p-4">
+            <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-4">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-white font-medium">
+                  <p className="text-slate-900 font-semibold">
                     {r.jurisdiction} — {r.period_start} to {r.period_end}
                   </p>
-                  <p className="text-gray-400 text-sm">
+                  <p className="text-slate-500 text-sm">
                     Collected: ${r.collected_amount.toFixed(2)} · Source: {r.rate_source}
                   </p>
                   <p
                     className={`text-sm font-medium mt-1 ${
-                      r.status === "filed" ? "text-green-400" : "text-yellow-400"
+                      r.status === "filed" ? "text-green-600" : "text-amber-600"
                     }`}
                   >
                     {r.status === "filed"
@@ -99,7 +93,7 @@ export default function TaxRemittancePage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => exportCsv(r)}
-                    className="text-sm px-3 py-1 border border-gray-600 rounded text-gray-300 hover:text-white"
+                    className="text-sm px-3 py-1.5 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors"
                   >
                     Export CSV
                   </button>
@@ -107,7 +101,7 @@ export default function TaxRemittancePage() {
                     <button
                       onClick={() => markFiled(r.id)}
                       disabled={filing === r.id}
-                      className="text-sm px-3 py-1 bg-green-800 hover:bg-green-700 text-white rounded disabled:opacity-50"
+                      className="text-sm px-3 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg disabled:opacity-50 transition-colors"
                     >
                       {filing === r.id ? "Marking…" : "Mark Filed"}
                     </button>

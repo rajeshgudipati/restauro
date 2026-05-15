@@ -18,7 +18,6 @@ const OWNER_NAV: NavSection[] = [
     title: "Overview",
     items: [
       { icon: "📊", label: "Dashboard", to: "/dashboard" },
-      { icon: "🏗️", label: "Add Location", to: "/onboarding" },
     ],
   },
   {
@@ -135,6 +134,7 @@ export default function Sidebar() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const restaurantName = localStorage.getItem("restauro_restaurant_name");
 
   function handleLogout() {
     logout();
@@ -143,7 +143,14 @@ export default function Sidebar() {
 
   return (
     <nav className="w-[220px] shrink-0 bg-sb flex flex-col overflow-y-auto">
-      <NavLink to="/dashboard" className="flex items-center gap-2 px-4 pt-5 pb-3 hover:opacity-80 transition-opacity">
+      <NavLink
+        to="/"
+        className="flex items-center gap-1 px-4 pt-3 pb-1 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+      >
+        ← All Locations
+      </NavLink>
+
+      <NavLink to="/dashboard" className="flex items-center gap-2 px-4 pt-2 pb-1 hover:opacity-80 transition-opacity">
         <span className="text-xl">🍽️</span>
         <span className="text-white font-black text-lg tracking-tight">
           Restauro
@@ -151,9 +158,10 @@ export default function Sidebar() {
       </NavLink>
 
       <div className="px-4 pb-4 text-xs text-slate-400">
-        <div className="font-semibold text-slate-200 truncate">
-          {user?.name}
-        </div>
+        {restaurantName && (
+          <div className="text-slate-200 font-semibold truncate mb-0.5">{restaurantName}</div>
+        )}
+        <div className="truncate">{user?.name}</div>
         <div className="capitalize">{user?.role}</div>
       </div>
 

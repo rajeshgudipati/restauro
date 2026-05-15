@@ -3,7 +3,9 @@ import { OshProvider } from "@restauro/osh";
 import restauroHelp from "./help/restauro-help";
 import { AuthProvider } from "./hooks/useAuth";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AuthRoute from "./components/AuthRoute";
 import LoginPage from "./pages/LoginPage";
+import ChainDashboardPage from "./pages/ChainDashboardPage";
 import DashboardPage from "./pages/DashboardPage";
 import MenuVersionsPage from "./pages/menu/MenuVersionsPage";
 import MenuIntakePage from "./pages/menu/MenuIntakePage";
@@ -33,6 +35,7 @@ import VendorPaymentsPage from "./pages/payments/VendorPaymentsPage";
 import TaxCalendarPage from "./pages/tax/TaxCalendarPage";
 import TaxRemittancePage from "./pages/tax/TaxRemittancePage";
 import OnboardingWizard from "./pages/onboarding/OnboardingWizard";
+import OdooErpPage from "./pages/erp/OdooErpPage";
 import SignupPage from "./pages/SignupPage";
 
 const oshConfig = {
@@ -49,8 +52,11 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route element={<AuthRoute />}>
+              <Route path="/" element={<ChainDashboardPage />} />
+              <Route path="/onboarding" element={<OnboardingWizard />} />
+            </Route>
             <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/menu/versions" element={<MenuVersionsPage />} />
               <Route path="/menu/intake" element={<MenuIntakePage />} />
@@ -85,7 +91,7 @@ export default function App() {
               <Route path="/payments/vendor" element={<VendorPaymentsPage />} />
               <Route path="/tax/calendar" element={<TaxCalendarPage />} />
               <Route path="/tax/remittance" element={<TaxRemittancePage />} />
-              <Route path="/onboarding" element={<OnboardingWizard />} />
+              <Route path="/erp" element={<OdooErpPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -1,10 +1,13 @@
+import logging
+from contextlib import asynccontextmanager
+
+import psycopg2
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from restauro_api.routers import (
     auth,
     bank,
-    signup,
     bom,
     calendar,
     finance,
@@ -12,6 +15,7 @@ from restauro_api.routers import (
     inventory,
     invoices,
     menu,
+    odoo_access,
     onboarding,
     payments,
     payroll,
@@ -21,16 +25,53 @@ from restauro_api.routers import (
     receiving,
     restaurants,
     shifts,
+    signup,
     tax,
     timeclock,
     vendor_payments,
     websocket,
 )
 
+log = logging.getLogger(__name__)
+
+_MIGRATIONS = [
+    # W2: tenant-scope audit log
+    "ALTER TABLE restauro_audit_log"
+    " ADD COLUMN IF NOT EXISTS restaurant_id INTEGER",
+    # Physical isolation: Odoo record ID inside the per-tenant DB
+    "ALTER TABLE restauro_chain"
+    " ADD COLUMN IF NOT EXISTS odoo_tenant_chain_id INTEGER",
+]
+
+
+def _run_db_migrations() -> None:
+    try:
+        from restauro_api.config import get_settings
+
+        settings = get_settings()
+        conn = psycopg2.connect(settings.database_url)
+        try:
+            with conn.cursor() as cur:
+                for stmt in _MIGRATIONS:
+                    cur.execute(stmt)
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as exc:
+        log.warning("startup migrations skipped: %s", exc)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):  # noqa: ARG001
+    _run_db_migrations()
+    yield
+
+
 app = FastAPI(
     title="Restauro API",
     version="0.1.0",
     description="Backend API for the Restauro restaurant management platform.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -64,3 +105,4 @@ app.include_router(vendor_payments.router)
 app.include_router(tax.router)
 app.include_router(onboarding.router)
 app.include_router(signup.router)
+app.include_router(odoo_access.router)

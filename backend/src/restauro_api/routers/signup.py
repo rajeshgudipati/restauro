@@ -21,6 +21,7 @@ login() in auth.py checks restauro_user FIRST, then falls back to Odoo.
 """
 
 import hashlib
+import logging
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -31,6 +32,9 @@ from pydantic import BaseModel, field_validator
 
 from restauro_api import auth as auth_lib
 from restauro_api.config import Settings, get_settings
+from restauro_api.tasks.tenant_provision import provision_odoo_tenant
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/auth", tags=["signup"])
 
@@ -123,6 +127,36 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+# ── SQL helpers ───────────────────────────────────────────────────────────────
+
+def _sql_create_chain(cur, body: "SignupRequest", chain_slug: str, trial_ends: datetime, now: datetime) -> int:
+    cur.execute("""
+        INSERT INTO restauro_chain
+            (name, chain_slug, subdomain, plan, active, industry_category,
+             trial_ends_at, create_uid, create_date, write_uid, write_date)
+        VALUES (%s, %s, %s, %s, TRUE, %s, %s, 1, %s, 1, %s)
+        RETURNING id
+    """, (body.chain_name, chain_slug, chain_slug, body.plan,
+          body.industry_category, trial_ends, now, now))
+    return cur.fetchone()[0]
+
+
+def _sql_create_restaurant(
+    cur, location_name: str, restaurant_slug: str,
+    body: "SignupRequest", chain_id: int, now: datetime,
+) -> int:
+    cur.execute("""
+        INSERT INTO restauro_restaurant
+            (name, restaurant_slug, address, timezone,
+             seating_capacity, chain_id, onboarding_status, active,
+             create_uid, create_date, write_uid, write_date)
+        VALUES (%s, %s, %s, %s, %s, %s, 'draft', TRUE, 1, %s, 1, %s)
+        RETURNING id
+    """, (location_name, restaurant_slug, body.address, body.timezone,
+          body.seating_capacity, chain_id, now, now))
+    return cur.fetchone()[0]
+
+
 # ── Route ─────────────────────────────────────────────────────────────────────
 
 @router.post("/signup", status_code=201)
@@ -130,15 +164,16 @@ def signup(body: SignupRequest, settings: Settings = Depends(get_settings)):
     now = _now()
     trial_ends = now + timedelta(days=14)
 
-    # Derive slugs if not provided
     chain_slug = body.chain_slug or _slugify(body.chain_name)
     location_name = body.location_name or body.chain_name
     restaurant_slug = body.restaurant_slug or _slugify(location_name)
 
+    # ── Step 1: create chain + restaurant + user in PostgreSQL ────────────────
+    # Fast, reliable, returns immediately. The Odoo tenant is provisioned
+    # asynchronously by a Celery task fired below.
     conn = _conn(settings)
     try:
         with conn.cursor() as cur:
-            # ── Ensure tables ─────────────────────────────────────────────────
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS restauro_user (
                     id             SERIAL PRIMARY KEY,
@@ -153,68 +188,28 @@ def signup(body: SignupRequest, settings: Settings = Depends(get_settings)):
                     UNIQUE (email)
                 )
             """)
-            cur.execute("""
-                ALTER TABLE restauro_chain
-                ADD COLUMN IF NOT EXISTS subdomain VARCHAR
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_chain
-                ADD COLUMN IF NOT EXISTS industry_category VARCHAR
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_chain
-                ADD COLUMN IF NOT EXISTS logo_url VARCHAR
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_chain
-                ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMP WITH TIME ZONE
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_restaurant
-                ADD COLUMN IF NOT EXISTS chain_id INTEGER
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_restaurant
-                ADD COLUMN IF NOT EXISTS onboarding_status VARCHAR DEFAULT 'draft'
-            """)
+            for stmt in [
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS subdomain VARCHAR",
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS industry_category VARCHAR",
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS logo_url VARCHAR",
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMP WITH TIME ZONE",
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS odoo_db VARCHAR",
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS odoo_admin_login VARCHAR",
+                "ALTER TABLE restauro_chain ADD COLUMN IF NOT EXISTS odoo_admin_password VARCHAR",
+                "ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS chain_id INTEGER",
+                "ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS onboarding_status VARCHAR DEFAULT 'draft'",
+            ]:
+                cur.execute(stmt)
 
-            # ── Check email uniqueness ────────────────────────────────────────
-            cur.execute(
-                "SELECT id FROM restauro_user WHERE email = %s",
-                (body.owner_email,),
-            )
+            cur.execute("SELECT id FROM restauro_user WHERE email = %s", (body.owner_email,))
             if cur.fetchone():
                 raise HTTPException(status_code=409, detail="Email already registered")
 
-            # ── Create chain ──────────────────────────────────────────────────
-            cur.execute("""
-                INSERT INTO restauro_chain
-                    (name, chain_slug, subdomain, plan, active, industry_category,
-                     trial_ends_at,
-                     create_uid, create_date, write_uid, write_date)
-                VALUES (%s, %s, %s, %s, TRUE, %s, %s, 1, %s, 1, %s)
-                RETURNING id
-            """, (
-                body.chain_name, chain_slug, chain_slug, body.plan,
-                body.industry_category, trial_ends, now, now,
-            ))
-            chain_id = cur.fetchone()[0]
+            chain_id = _sql_create_chain(cur, body, chain_slug, trial_ends, now)
+            restaurant_id = _sql_create_restaurant(
+                cur, location_name, restaurant_slug, body, chain_id, now
+            )
 
-            # ── Create first restaurant ───────────────────────────────────────
-            cur.execute("""
-                INSERT INTO restauro_restaurant
-                    (name, restaurant_slug, address, timezone,
-                     seating_capacity, chain_id, onboarding_status,
-                     create_uid, create_date, write_uid, write_date)
-                VALUES (%s, %s, %s, %s, %s, %s, 'complete', 1, %s, 1, %s)
-                RETURNING id
-            """, (
-                location_name, restaurant_slug, body.address, body.timezone,
-                body.seating_capacity, chain_id, now, now,
-            ))
-            restaurant_id = cur.fetchone()[0]
-
-            # ── Create owner user ─────────────────────────────────────────────
             password_hash = hash_password(body.owner_password)
             cur.execute("""
                 INSERT INTO restauro_user
@@ -224,8 +219,7 @@ def signup(body: SignupRequest, settings: Settings = Depends(get_settings)):
             """, (chain_id, restaurant_id, body.owner_email, body.owner_name, password_hash))
             user_id = cur.fetchone()[0]
 
-            # ── Seed demo data ────────────────────────────────────────────────
-            if body.seed_demo:
+            if body.seed_demo and restaurant_id:
                 _seed_demo(cur, restaurant_id, now)
 
         conn.commit()
@@ -242,6 +236,19 @@ def signup(body: SignupRequest, settings: Settings = Depends(get_settings)):
         raise
     finally:
         conn.close()
+
+    # ── Step 2: provision isolated Odoo tenant in the background ─────────────
+    # Creates restauro_{chain_slug} database, installs restauro_core, stores
+    # credentials on the chain record. Takes ~2 min; user gets JWT immediately.
+    try:
+        provision_odoo_tenant.delay(
+            chain_id, chain_slug, body.owner_email, body.owner_password
+        )
+    except Exception as exc:
+        log.warning(
+            "signup: could not queue Odoo tenant provision for chain %d — %s",
+            chain_id, exc,
+        )
 
     payload = {
         "sub": body.owner_email,

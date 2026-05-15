@@ -31,6 +31,9 @@ def smoke_test() -> dict:
             completed_at = datetime.now(UTC)
             duration_ms = int((completed_at - started_at).total_seconds() * 1000)
 
+            # restaurant_id intentionally NULL — smoke_test is a system-level
+            # task with no restaurant context. Restaurant-scoped agent tasks
+            # (e.g. menu_intake) must always pass restaurant_id.
             cur.execute(
                 """
                 INSERT INTO restauro_agent_run

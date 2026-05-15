@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useRestaurantId } from "../../hooks/useRestaurantId";
 
@@ -17,7 +16,6 @@ interface Payment {
 
 export default function VendorPaymentsPage() {
   const rid = useRestaurantId();
-  const navigate = useNavigate();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState<number | null>(null);
@@ -38,37 +36,33 @@ export default function VendorPaymentsPage() {
   };
 
   const statusColor = (s: string) => {
-    if (s === "settled") return "text-green-400";
-    if (s === "failed") return "text-red-400";
-    if (s.includes("scheduled")) return "text-blue-400";
-    return "text-gray-400";
+    if (s === "settled") return "text-green-600";
+    if (s === "failed") return "text-red-600";
+    if (s.includes("scheduled")) return "text-blue-600";
+    return "text-slate-500";
   };
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate(-1)} className="text-gray-400 hover:text-white">
-          ←
-        </button>
-        <h1 className="text-2xl font-semibold text-white">Vendor Payments</h1>
-      </div>
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">Vendor Payments</h1>
+      <p className="text-sm text-slate-500 mb-6">Upcoming and recent vendor payment schedule.</p>
 
       {loading ? (
-        <p className="text-gray-400">Loading…</p>
+        <p className="text-slate-400 text-sm">Loading…</p>
       ) : payments.length === 0 ? (
-        <p className="text-gray-400">No upcoming payments scheduled.</p>
+        <p className="text-slate-400 text-sm">No upcoming payments scheduled.</p>
       ) : (
         <div className="space-y-3">
           {payments.map((p) => (
             <div
               key={p.id}
-              className="bg-surface rounded-lg p-4 flex items-center justify-between"
+              className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between"
             >
               <div>
-                <p className="text-white font-medium">
+                <p className="text-slate-900 font-semibold">
                   ${p.amount.toFixed(2)} via {p.method.toUpperCase()}
                 </p>
-                <p className="text-gray-400 text-sm">
+                <p className="text-slate-500 text-sm">
                   Bill #{p.bill_id} · Scheduled {p.scheduled_date}
                 </p>
                 <p className={`text-sm font-medium ${statusColor(p.status)}`}>{p.status}</p>
@@ -77,7 +71,7 @@ export default function VendorPaymentsPage() {
                 <button
                   onClick={() => cancelPayment(p.id)}
                   disabled={cancelling === p.id}
-                  className="text-sm px-3 py-1 border border-red-800 rounded text-red-400 hover:text-red-300 disabled:opacity-50"
+                  className="text-sm px-3 py-1.5 border border-red-300 rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
                 >
                   {cancelling === p.id ? "Cancelling…" : "Cancel"}
                 </button>

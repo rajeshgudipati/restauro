@@ -533,11 +533,12 @@ def activate_menu_version(
                 """
                 INSERT INTO restauro_audit_log
                     (user_id, action, target_model, target_id, reason,
-                     timestamp, create_uid, create_date, write_uid, write_date)
+                     restaurant_id, timestamp,
+                     create_uid, create_date, write_uid, write_date)
                 VALUES (%s, 'activate_menu_version', 'restauro.menu_version', %s,
-                        'Menu version activated via API', %s, %s, %s, %s, %s)
+                        'Menu version activated via API', %s, %s, %s, %s, %s, %s)
                 """,
-                (uid, version_id, now, uid, now, uid, now),
+                (uid, version_id, restaurant_id, now, uid, now, uid, now),
             )
             conn.commit()
     finally:

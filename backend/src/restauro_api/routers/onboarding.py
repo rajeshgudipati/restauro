@@ -19,15 +19,19 @@ GET  /api/onboarding/restaurants/{id}/serviceware   calculate + return servicewa
 POST /api/onboarding/restaurants/{id}/confirm       mark onboarding complete
 """
 
+import logging
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg2
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from restauro_api.auth import get_current_user, require_role
+from restauro_api import odoo_sync
+from restauro_api.auth import require_role
 from restauro_api.config import Settings, get_settings
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
 
@@ -73,7 +77,7 @@ class MealPeriodsSet(BaseModel):
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _calculate_serviceware(seating_capacity: int, periods: list[dict]) -> list[dict]:
@@ -305,7 +309,7 @@ def _calculate_serviceware(seating_capacity: int, periods: list[dict]) -> list[d
                 "quantity_minimum": math.ceil(daily_covers * 0.5),
                 "par_level": math.ceil(daily_covers * 0.5),
                 "unit": "per day",
-                "calculation_basis": f"1 set per cover for counter/takeout service",
+                "calculation_basis": "1 set per cover for counter/takeout service",
             },
         ]
 
@@ -356,6 +360,20 @@ def create_chain(
     if " " in body.chain_slug:
         raise HTTPException(status_code=422, detail="chain_slug must not contain spaces")
     now = _now()
+
+    # Odoo-first: creates record via ORM so it appears in Odoo backend immediately
+    chain_id = odoo_sync.create_chain(settings, {
+        "name": body.name,
+        "chain_slug": body.chain_slug,
+        "subdomain": body.chain_slug,
+        "plan": body.plan,
+    })
+
+    if chain_id:
+        log.info("onboarding: chain %d created via Odoo", chain_id)
+        return {"id": chain_id, "name": body.name, "chain_slug": body.chain_slug}
+
+    # SQL fallback (Odoo unavailable)
     conn = _conn(settings)
     try:
         with conn.cursor() as cur:
@@ -367,7 +385,7 @@ def create_chain(
                 RETURNING id
             """, (
                 body.name, body.chain_slug, body.plan,
-                user["user_id"], now, user["user_id"], now,
+                1, now, 1, now,
             ))
             chain_id = cur.fetchone()[0]
         conn.commit()
@@ -381,6 +399,26 @@ def create_chain(
     return {"id": chain_id, "name": body.name, "chain_slug": body.chain_slug}
 
 
+def _chain_odoo_creds(settings: Settings, chain_id: int) -> tuple[str, str, str] | None:
+    """Return (odoo_db, admin_login, admin_password) for a chain, or None."""
+    conn = _conn(settings)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT odoo_db, odoo_admin_login, odoo_admin_password "
+                "FROM restauro_chain WHERE id = %s",
+                (chain_id,),
+            )
+            row = cur.fetchone()
+            if row and row[0]:
+                return row[0], row[1], row[2]
+    except Exception:
+        pass
+    finally:
+        conn.close()
+    return None
+
+
 @router.post("/restaurants", status_code=201)
 def create_restaurant(
     body: RestaurantCreate,
@@ -390,35 +428,51 @@ def create_restaurant(
     if " " in body.restaurant_slug:
         raise HTTPException(status_code=422, detail="restaurant_slug must not contain spaces")
     now = _now()
+
+    # Route to the chain's isolated Odoo tenant (if provisioned)
+    chain_id = body.chain_id or user.get("chain_id")
+    creds = _chain_odoo_creds(settings, chain_id) if chain_id else None
+    if creds:
+        odoo_db, admin_login, admin_password = creds
+        restaurant_id = odoo_sync.create_restaurant(
+            settings,
+            {
+                "name": body.name,
+                "restaurant_slug": body.restaurant_slug,
+                "address": body.address or "",
+                "timezone": body.timezone,
+                "seating_capacity": body.seating_capacity,
+                "chain_id": body.chain_id,
+                "onboarding_status": "draft",
+            },
+            odoo_db=odoo_db,
+            admin_login=admin_login,
+            admin_password=admin_password,
+        )
+        if restaurant_id:
+            log.info("onboarding: restaurant %d created in tenant %s", restaurant_id, odoo_db)
+            return {"id": restaurant_id, "name": body.name, "restaurant_slug": body.restaurant_slug}
+
+    # SQL fallback (Odoo unavailable)
     conn = _conn(settings)
     try:
         with conn.cursor() as cur:
-            # Ensure chain_id column exists (migration guard)
-            cur.execute("""
-                ALTER TABLE restauro_restaurant
-                ADD COLUMN IF NOT EXISTS chain_id INTEGER
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_restaurant
-                ADD COLUMN IF NOT EXISTS cuisine_type VARCHAR
-            """)
-            cur.execute("""
-                ALTER TABLE restauro_restaurant
-                ADD COLUMN IF NOT EXISTS onboarding_status VARCHAR DEFAULT 'draft'
-            """)
+            cur.execute("ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS chain_id INTEGER")
+            cur.execute("ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS cuisine_type VARCHAR")
+            cur.execute("ALTER TABLE restauro_restaurant ADD COLUMN IF NOT EXISTS onboarding_status VARCHAR DEFAULT 'draft'")
             cur.execute("""
                 INSERT INTO restauro_restaurant
                     (name, restaurant_slug, address, timezone,
                      seating_capacity, avg_covers_per_day, avg_covers_weekend,
-                     chain_id, cuisine_type, onboarding_status,
+                     chain_id, cuisine_type, onboarding_status, active,
                      create_uid, create_date, write_uid, write_date)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'draft', %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'draft', TRUE, %s, %s, %s, %s)
                 RETURNING id
             """, (
                 body.name, body.restaurant_slug, body.address, body.timezone,
                 body.seating_capacity, body.avg_covers_per_day, body.avg_covers_weekend,
                 body.chain_id, body.cuisine_type,
-                user["user_id"], now, user["user_id"], now,
+                1, now, 1, now,
             ))
             restaurant_id = cur.fetchone()[0]
         conn.commit()
@@ -476,7 +530,7 @@ def set_meal_periods(
                 """, (
                     restaurant_id, p.name, p.start_time, p.end_time,
                     p.avg_covers_weekday, p.avg_covers_weekend, p.service_style,
-                    user["user_id"], now, user["user_id"], now,
+                    1, now, 1, now,
                 ))
             # Update restaurant avg_covers from sum of periods
             total_weekday = sum(p.avg_covers_weekday for p in body.periods)
@@ -488,7 +542,7 @@ def set_meal_periods(
                     onboarding_status = 'meal_periods',
                     write_uid = %s, write_date = %s
                 WHERE id = %s
-            """, (total_weekday, total_weekend, user["user_id"], now, restaurant_id))
+            """, (total_weekday, total_weekend, 1, now, restaurant_id))
         conn.commit()
     except Exception:
         conn.rollback()
@@ -646,7 +700,7 @@ def confirm_serviceware(
                     item["quantity_recommended"], item["quantity_minimum"],
                     item["par_level"], item["unit"],
                     item["calculation_basis"],
-                    user["user_id"], now, user["user_id"], now,
+                    1, now, 1, now,
                 ))
 
             cur.execute("""
@@ -654,7 +708,7 @@ def confirm_serviceware(
                 SET onboarding_status = 'serviceware',
                     write_uid = %s, write_date = %s
                 WHERE id = %s
-            """, (user["user_id"], now, restaurant_id))
+            """, (1, now, restaurant_id))
 
         conn.commit()
     except Exception:
@@ -682,7 +736,7 @@ def confirm_onboarding(
                     write_uid = %s, write_date = %s
                 WHERE id = %s
                 RETURNING id, name, restaurant_slug
-            """, (user["user_id"], now, restaurant_id))
+            """, (1, now, restaurant_id))
             row = cur.fetchone()
             if not row:
                 raise HTTPException(status_code=404, detail="Restaurant not found")

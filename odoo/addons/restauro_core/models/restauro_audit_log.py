@@ -14,6 +14,9 @@ class RestauroAuditLog(models.Model):
         raise ValueError("Audit log records cannot be deleted.")
 
     user_id = fields.Many2one("res.users", required=True)
+    restaurant_id = fields.Many2one(
+        "restauro.restaurant", string="Restaurant", ondelete="set null"
+    )
     action = fields.Char(required=True)
     target_model = fields.Char()
     target_id = fields.Integer()

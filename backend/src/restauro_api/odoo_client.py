@@ -7,9 +7,9 @@ from restauro_api.config import Settings
 
 
 class OdooClient:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, db: str | None = None) -> None:
         self._url = settings.odoo_url
-        self._db = settings.odoo_db
+        self._db = db or settings.odoo_db
 
     @cached_property
     def _common(self) -> xmlrpc.client.ServerProxy:

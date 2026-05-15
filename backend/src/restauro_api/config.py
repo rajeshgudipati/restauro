@@ -7,11 +7,14 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "postgresql://odoo:odoo@localhost:35432/restauro_dev"
 
-    # Odoo XML-RPC
-    odoo_url: str = "http://localhost:8069"
+    # Odoo XML-RPC (internal Docker URL)
+    odoo_url: str = "http://odoo:8069"
+    # Browser-facing Odoo URL (used for iframe src; override in prod)
+    odoo_public_url: str = "http://localhost:8069"
     odoo_db: str = "restauro_dev"
-    odoo_admin_login: str = "admin"
+    odoo_admin_login: str = "admin@restauro.local"
     odoo_admin_password: str = "admin"
+    odoo_master_password: str = "odoo_master"
 
     # Redis / Celery
     redis_url: str = "redis://localhost:36379/0"
