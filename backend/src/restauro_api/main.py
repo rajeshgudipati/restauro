@@ -26,6 +26,7 @@ from restauro_api.routers import (
     restaurants,
     shifts,
     signup,
+    supply_ratios,
     tax,
     timeclock,
     vendor_payments,
@@ -105,4 +106,5 @@ app.include_router(vendor_payments.router)
 app.include_router(tax.router)
 app.include_router(onboarding.router)
 app.include_router(signup.router)
+app.include_router(supply_ratios.router)
 app.include_router(odoo_access.router)

@@ -232,6 +232,36 @@ def bootstrap_tables():
                 ADD COLUMN IF NOT EXISTS standard_price NUMERIC(12, 4) DEFAULT 0
             """)
 
+        cur.execute("""
+            ALTER TABLE product_template
+            ADD COLUMN IF NOT EXISTS is_supply BOOLEAN DEFAULT FALSE
+        """)
+        cur.execute("""
+            ALTER TABLE product_template
+            ADD COLUMN IF NOT EXISTS supply_subcategory VARCHAR DEFAULT ''
+        """)
+        cur.execute("""
+            ALTER TABLE product_template
+            ADD COLUMN IF NOT EXISTS storage_type VARCHAR DEFAULT 'ambient'
+        """)
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS restauro_supply_ratio (
+                id              SERIAL PRIMARY KEY,
+                restaurant_id   INTEGER NOT NULL,
+                product_id      INTEGER NOT NULL,
+                ratio_per_cover NUMERIC(12, 4) DEFAULT 0.0,
+                ratio_per_order NUMERIC(12, 4) DEFAULT 0.0,
+                buffer_pct      DOUBLE PRECISION DEFAULT 10.0,
+                notes           VARCHAR,
+                create_uid      INTEGER,
+                create_date     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                write_uid       INTEGER,
+                write_date      TIMESTAMP WITH TIME ZONE,
+                UNIQUE (restaurant_id, product_id)
+            )
+        """)
+
         cur.execute("SELECT to_regclass('public.product_product')")
         if cur.fetchone()[0] is None:
             cur.execute("""
